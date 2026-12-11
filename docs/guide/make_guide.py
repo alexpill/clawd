@@ -309,8 +309,8 @@ TEXT = {
          "pairing and the plugin.",
     faq_h="If something's off.",
     faq=[("Clawd doesn't move", "Run <code>clawd doctor</code>: it checks everything and tells you what to do."),
-         ("Linux refuses the USB port", "Add yourself to the <code>dialout</code> group, then log in again. "
-          "On NixOS: <code>extraGroups = [ \"dialout\" ];</code>"),
+         ("Linux refuses the USB port", "Clawd then works over Bluetooth. For the cable, run <code>clawd setup</code> "
+          "again: it offers a rule for this Clawd only, and asks first."),
          ("No Bluetooth", "Check that it's on: <code>bluetoothctl power on</code>. Clawd should be within a "
           "few meters."),
          ("No quota bar", "It appears after the first message in a <i>new</i> Claude session."),
@@ -396,8 +396,8 @@ TEXT = {
          "plus que de l'appairage et du plugin.",
     faq_h="Si ça coince.",
     faq=[("Clawd ne bouge pas", "Lance <code>clawd doctor</code>&nbsp;: il vérifie tout et te dit quoi faire."),
-         ("Linux refuse le port USB", "Ajoute-toi au groupe <code>dialout</code> puis reconnecte-toi. Sur "
-          "NixOS&nbsp;: <code>extraGroups = [ \"dialout\" ];</code>"),
+         ("Linux refuse le port USB", "Clawd passe alors par le Bluetooth. Pour le câble, relance <code>clawd setup</code>&nbsp;: "
+          "il propose une règle pour ce Clawd seulement, et demande avant."),
          ("Pas de Bluetooth", "Vérifie qu'il est allumé&nbsp;: <code>bluetoothctl power on</code>. Clawd doit "
           "être à quelques mètres."),
          ("Pas de barre de quota", "Elle apparaît après le premier message dans une <i>nouvelle</i> session Claude."),

@@ -4,6 +4,7 @@ import errno
 import glob
 import hashlib
 import hmac
+import sys
 import threading
 
 SVC_UUID = "4c415744-0001-4b1d-9e7f-c1a3d0c0ffee"
@@ -151,7 +152,7 @@ class BleLink(Link):
                 link.alive = False
 
         client = BleakClient(device, disconnected_callback=lost)
-        await client.connect(timeout=15)
+        await client.connect(timeout=10)
         link = cls(client, device.name or device.address)
         await client.start_notify(TX_UUID, link._on_notify)
         return link
@@ -218,8 +219,7 @@ async def find_usb():
             link = await UsbLink.open(path)
         except Exception as e:
             if getattr(e, "errno", None) == errno.EACCES:  # pyserial wraps it, not a PermissionError
-                problems.append(f"{path}: permission denied. Add yourself to the dialout (or uucp) group, "
-                                "then reboot: the background service keeps your old groups until then")
+                problems.append(f"{path}: permission denied (run `clawd setup` to allow USB access)")
             else:
                 problems.append(f"{path}: cannot open ({e})")
             continue
@@ -235,15 +235,58 @@ async def find_usb():
     return None
 
 
+async def bluez_known():
+    """Clawds BlueZ (Linux) already knows: a list of (device, name, connected).
+
+    BlueZ keeps bonded devices and can connect to them by address, without
+    waiting for a scan to report them (it often does not report known devices
+    twice). It may also already hold a link to Clawd, which then stops advertising."""
+    if not sys.platform.startswith("linux"):
+        return []
+    try:
+        from bleak.backends.device import BLEDevice
+        from dbus_fast import BusType
+        from dbus_fast.aio import MessageBus
+
+        bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        try:
+            intro = await bus.introspect("org.bluez", "/")
+            om = bus.get_proxy_object("org.bluez", "/", intro).get_interface(
+                "org.freedesktop.DBus.ObjectManager")
+            objects = await om.call_get_managed_objects()
+        finally:
+            bus.disconnect()
+    except Exception:
+        return []
+    out = []
+    for path, ifaces in objects.items():
+        dev = ifaces.get("org.bluez.Device1")
+        if not dev:
+            continue
+        props = {k: v.value for k, v in dev.items()}
+        if SVC_UUID in [u.lower() for u in props.get("UUIDs", [])]:
+            name = props.get("Name") or props.get("Alias")
+            out.append((BLEDevice(props["Address"], name, {"path": path, "props": props}), name,
+                        bool(props.get("Connected"))))
+    return out
+
+
 async def scan_ble(timeout=8.0):
-    """Clawds visible over Bluetooth: a list of (device, name)."""
+    """Clawds reachable over Bluetooth: a list of (device, name)."""
     from bleak import BleakScanner
 
+    known = await bluez_known()
+    linked = [(d, n) for d, n, connected in known if connected]
+    if linked:
+        return linked
     found = await BleakScanner.discover(timeout=timeout, return_adv=True, service_uuids=[SVC_UUID])
     out = []
     for dev, adv in found.values():
         if SVC_UUID in [u.lower() for u in adv.service_uuids]:
             out.append((dev, adv.local_name or dev.name))
+    # then the known ones the scan missed: BlueZ connects as soon as they advertise
+    seen = {d.address for d, _ in out}
+    out += [(d, n) for d, n, _ in known if d.address not in seen]
     return out
 
 
@@ -269,15 +312,21 @@ async def connect(cfg, allow_ble=True, ble_timeout=8.0):
         await clawd.close()
     if not allow_ble or not cfg.get("host_id"):
         return None
-    candidates = await scan_ble(ble_timeout)
-    # the paired Clawd first, then the others (authentication decides)
-    candidates.sort(key=lambda c: c[1] != cfg.get("name"))
-    for dev, _ in candidates:
-        try:
-            clawd = await open_ble(dev)
-        except Exception:
-            continue
-        if await clawd.auth(cfg["host_id"], cfg["key"]):
-            return clawd
-        await clawd.close()
+    # First the Clawds BlueZ already knows (Linux), straight by address; then a scan.
+    # A first connection attempt sometimes times out on BlueZ: the scan round retries it.
+    for scan in (False, True):
+        if scan:
+            candidates = await scan_ble(ble_timeout)
+        else:
+            candidates = [(d, n) for d, n, _ in await bluez_known()]
+        # the paired Clawd first, then the others (authentication decides)
+        candidates.sort(key=lambda c: c[1] != cfg.get("name"))
+        for dev, _ in candidates:
+            try:
+                clawd = await open_ble(dev)
+            except Exception:
+                continue
+            if await clawd.auth(cfg["host_id"], cfg["key"]):
+                return clawd
+            await clawd.close()
     return None

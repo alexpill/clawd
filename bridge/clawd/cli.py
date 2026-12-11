@@ -6,7 +6,7 @@ import socket
 import sys
 import time
 
-from . import __version__, claude, config, daemon, device, plugin, service
+from . import __version__, claude, config, daemon, device, plugin, service, udev
 
 OK, KO, DOT = "✓", "✗", "·"
 
@@ -73,7 +73,9 @@ async def find_any():
     c = await device.find_usb()
     if c:
         return c
-    if device.usb_problem:
+    if device.usb_problem and "permission denied" in device.usb_problem:
+        print(f"{DOT} Clawd is plugged in, but its USB port is not open to you.")
+    elif device.usb_problem:
         print(f"{KO} Clawd seems plugged in but does not answer over USB:")
         print(f"  {device.usb_problem}")
     print(f"{DOT} Not on USB. Looking over Bluetooth (10 s)…")
@@ -130,6 +132,48 @@ async def welcome_via_service(wait=20):
     return False
 
 
+async def usb_access_step():
+    """Offer the udev rule when Linux keeps us from opening Clawd's USB port."""
+    ports = udev.clawd_ports()
+    if not ports:
+        print(f"{DOT} Clawd is not plugged in: it will use Bluetooth. To use the cable too")
+        print("  (faster to reconnect, needed for a factory reset), plug it in and run clawd setup again.")
+        return
+    if len(ports) > 1:
+        print(f"{DOT} Several ESP32 boards are plugged in: unplug the others, then run clawd setup again.")
+        return
+    path, serial = ports[0]
+    if udev.port_accessible(path) and not udev.only_this_terminal(path):
+        print(f"{OK} USB works as is.")
+        return
+    if udev.port_accessible(path):
+        print("  USB works in this terminal through the dialout group, but the background service")
+        print("  started before you joined it: it only gets the group after a reboot.")
+    else:
+        print("  Clawd is plugged in, but Linux only lets root and the dialout group use its port.")
+    print("  A udev rule can let you, the person logged in at this screen, use this Clawd only")
+    print("  (standard `uaccess` tag, as for webcams or security keys). It also keeps ModemManager")
+    print("  from probing Clawd as a modem. Without it, Clawd works over Bluetooth only.")
+    if udev.nixos():
+        print("  On NixOS, add this to your configuration, then rebuild:\n")
+        print("    " + udev.nixos_snippet(serial).replace("\n", "\n    ") + "\n")
+        return
+    print(f"\n  It would write {udev.RULE_FILE}:\n")
+    print("    " + udev.rule_text(serial).rstrip().replace("\n", "\n    "))
+    print("\n  with these commands (sudo asks for your password, clawd never sees it):")
+    print(udev.show(udev.INSTALL_CMDS) + "\n")
+    if not ask_yes("Install the USB rule?", False):
+        print(f"{DOT} No rule: Clawd will use Bluetooth. Run clawd setup again to change your mind.")
+        return
+    ok, err = await asyncio.to_thread(udev.install, serial)
+    if not ok:
+        print(f"{KO} {err}. Nothing else was changed.")
+        return
+    await asyncio.sleep(1)
+    print(f"{OK} USB rule installed." if udev.port_accessible(path)
+          else f"{DOT} Rule installed: unplug and plug Clawd back in to apply it.")
+
+
 async def setup(_args):
     print("\n🦀 Clawd setup\n")
     cfg = config.load()
@@ -145,16 +189,25 @@ async def setup(_args):
             print(f"{KO} `clawd run` is already running in a terminal: stop it, then run clawd setup again.")
             return 1
 
-    # 1. Pairing
-    print("1. Pairing. Plug Clawd in over USB, or power it on next to the computer.")
-    c = await find_any()
-    if not c:
-        print(f"{KO} Clawd not found. Check that it is on (logo, then a face)")
-        print("  and that Bluetooth is enabled on this computer. Then run `clawd setup` again.")
-        return 1
-    where = "over USB" if c.link.kind == "usb" else "over Bluetooth"
-    print(f"{OK} Found {c.info.get('name')} {where} (firmware {c.info.get('fw')})")
+    c = None
     try:
+        step = 1
+        if udev.applies():
+            print(f"{step}. USB cable (optional, Linux).")
+            step += 1
+            await usb_access_step()
+            print()
+
+        # Pairing
+        print(f"{step}. Pairing. Plug Clawd in over USB, or power it on next to the computer.")
+        step += 1
+        c = await find_any()
+        if not c:
+            print(f"{KO} Clawd not found. Check that it is on (logo, then a face)")
+            print("  and that Bluetooth is enabled on this computer. Then run `clawd setup` again.")
+            return 1
+        where = "over USB" if c.link.kind == "usb" else "over Bluetooth"
+        print(f"{OK} Found {c.info.get('name')} {where} (firmware {c.info.get('fw')})")
         already = cfg.get("host_id") and await c.auth(cfg["host_id"], cfg["key"])
         if already and not ask_yes("This computer is already paired. Pair again?", False):
             print(f"{OK} Keeping the current pairing.")
@@ -166,8 +219,9 @@ async def setup(_args):
             await c.auth(cfg["host_id"], cfg["key"])
             print(f"{OK} Paired! Clawd will only answer paired computers.")
 
-        # 2. Quota plugin
-        print("\n2. Claude 5-hour quota.")
+        # Quota plugin
+        print(f"\n{step}. Claude 5-hour quota.")
+        step += 1
         if not plugin.claude_available():
             print(f"{DOT} Claude Code not found: quota bar disabled. Run clawd setup again later.")
         elif plugin.is_installed():
@@ -182,8 +236,8 @@ async def setup(_args):
             else:
                 print(f"{DOT} Without the plugin there is no quota bar.")
 
-        # 3. Autostart
-        print("\n3. Autostart.")
+        # Autostart
+        print(f"\n{step}. Autostart.")
         if service.nix_managed():
             print(f"{OK} Managed by your Nix config.")
             restart = True
@@ -211,7 +265,7 @@ async def setup(_args):
         else:
             print(f"{DOT} Remember to run `clawd run` so Clawd follows Claude.")
 
-        # 4. Welcome
+        # Welcome
         if c:
             await c.cmd("welcome")
             await c.close()
@@ -348,7 +402,7 @@ async def reset(_args):
 
 
 async def uninstall(_args):
-    print("Remove Clawd from this computer: service, Claude Code plugin and pairing.")
+    print("Remove Clawd from this computer: service, Claude Code plugin, pairing and USB rule.")
     if not ask_yes("Continue?", False):
         return 0
     cfg = config.load()
@@ -364,6 +418,11 @@ async def uninstall(_args):
     print(f"{OK} Service removed." if ok else f"{DOT} Service: {err}")
     plugin.uninstall()
     print(f"{OK} Claude Code plugin removed.")
+    if udev.applies() and udev.installed():
+        print(f"{DOT} Removing the USB rule {udev.RULE_FILE} (sudo asks for your password):")
+        print(udev.show(udev.REMOVE_CMDS))
+        ok, err = udev.remove()
+        print(f"{OK} USB rule removed." if ok else f"{KO} {err}")
     config.CONFIG_FILE.unlink(missing_ok=True)
     print(f"{OK} Configuration deleted.")
     return 0
@@ -393,7 +452,7 @@ async def doctor(_args):
         "Quota received": "open a new Claude session and send a message",
         "Service running": "`clawd setup` or `clawd run`",
         "Clawd connected": "is Clawd on? Is Bluetooth enabled?",
-        "USB port accessible": "add yourself to the dialout (or uucp) group, then reboot",
+        "USB port accessible": "run `clawd setup`, which offers a udev rule for this Clawd",
     }
     for label, good in checks:
         if not good and label in hints:

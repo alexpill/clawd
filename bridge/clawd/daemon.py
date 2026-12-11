@@ -128,7 +128,7 @@ class Daemon:
                     usb_logged = device.usb_problem
                     if not self.clawd:
                         await asyncio.sleep(backoff)
-                        backoff = min(60, backoff * 2)
+                        backoff = min(15, backoff * 2)  # scanning is cheap; Clawd should come back fast
                         continue
                     backoff = 5
                     self._reset_sent()

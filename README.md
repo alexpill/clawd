@@ -81,8 +81,24 @@ The service is then managed by your config; `clawd setup` notices and only handl
 
 ## Linux: USB port access
 
-- Ubuntu/Kubuntu: `sudo usermod -aG dialout $USER`, then reboot. Logging out is not always enough: the background service keeps the old groups until every session is closed.
-- NixOS: `users.users.<you>.extraGroups = [ "dialout" ];`
+Linux only lets root and the `dialout` group open `/dev/ttyACM*`. Without access, Clawd simply works over
+Bluetooth. To use the cable too, `clawd setup` offers (default: no) a udev rule, shows it, and installs it
+with `sudo` only if you agree:
+
+```
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="1001", ATTRS{serial}=="<your Clawd>", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+```
+
+- It matches your Clawd only, by its USB serial number.
+- `uaccess` is the standard tag Linux already uses for webcams, sound cards and security keys: only the
+  person logged in at the screen gets access, and only while logged in. That is narrower than the
+  `dialout` group, which opens every serial port, all the time, to remote sessions too.
+- `ID_MM_DEVICE_IGNORE` keeps ModemManager from probing Clawd as a modem.
+- `clawd uninstall` removes it.
+
+On NixOS, `clawd setup` prints the configuration to add instead of writing to `/etc`. The `dialout` group
+works too (`sudo usermod -aG dialout $USER`, then reboot: the background service keeps its old groups
+until every session is closed).
 
 Bluetooth goes through BlueZ and must be on (`bluetoothctl power on`).
 
