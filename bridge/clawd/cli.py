@@ -399,13 +399,16 @@ async def reset(_args):
             return 1
     finally:
         await c.close()
+    name = cfg.get("name") or getattr(c, "info", {}).get("name")
     config.forget_pairing(cfg)
+    if name and await device.bluez_forget(name):
+        print(f"{OK} This computer's Bluetooth forgot {name} too.")
     print(f"{OK} Clawd is as good as new. Run `clawd setup` to pair it again.")
     return 0
 
 
 async def uninstall(_args):
-    print("Remove Clawd from this computer: service, Claude Code plugin, pairing and USB rule.")
+    print("Remove Clawd from this computer: service, Claude Code plugin, pairing, USB rule and files.")
     if not ask_yes("Continue?", False):
         return 0
     cfg = config.load()
@@ -426,8 +429,21 @@ async def uninstall(_args):
         print(udev.show(udev.REMOVE_CMDS))
         ok, err = udev.remove()
         print(f"{OK} USB rule removed." if ok else f"{KO} {err}")
-    config.CONFIG_FILE.unlink(missing_ok=True)
-    print(f"{OK} Configuration deleted.")
+    if cfg.get("name") and await device.bluez_forget(cfg["name"]):
+        print(f"{OK} This computer's Bluetooth forgot {cfg['name']}.")
+    leftovers = [config.CONFIG_DIR, config.DATA_DIR, config.STATE_DIR, claude.QUOTA_FILE.parent,
+                 service.LAUNCHD_LOG]
+    for path in leftovers:
+        try:
+            if path.is_dir():
+                plugin.remove_tree(path)
+            else:
+                path.unlink(missing_ok=True)
+        except OSError as e:
+            print(f"{KO} Could not delete {path}: {e}")
+    print(f"{OK} Configuration, quota and logs deleted.")
+    if sys.platform == "darwin" and cfg.get("name"):
+        print(f"{DOT} If {cfg['name']} is listed in System Settings > Bluetooth, remove it there.")
     return 0
 
 

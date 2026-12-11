@@ -271,6 +271,32 @@ async def bluez_known():
     return out
 
 
+async def bluez_forget(name):
+    """Make BlueZ (Linux) forget the Clawd called `name`: its bond keys are
+    useless once Clawd is reset, and would only make reconnecting fail.
+    Returns how many entries were removed."""
+    known = [d for d, n, _ in await bluez_known() if n == name]
+    if not known:
+        return 0
+    try:
+        from dbus_fast import BusType
+        from dbus_fast.aio import MessageBus
+
+        bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        try:
+            for d in known:
+                path = d.details["path"]
+                adapter = path.rsplit("/", 1)[0]
+                intro = await bus.introspect("org.bluez", adapter)
+                await bus.get_proxy_object("org.bluez", adapter, intro).get_interface(
+                    "org.bluez.Adapter1").call_remove_device(path)
+        finally:
+            bus.disconnect()
+    except Exception:
+        return 0
+    return len(known)
+
+
 async def scan_ble(timeout=8.0):
     """Clawds reachable over Bluetooth: a list of (device, name)."""
     from bleak import BleakScanner

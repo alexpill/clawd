@@ -8,6 +8,7 @@ from pathlib import Path
 LABEL = "fr.clawd.agent"
 SYSTEMD_UNIT = Path.home() / ".config/systemd/user/clawd.service"
 LAUNCHD_PLIST = Path.home() / f"Library/LaunchAgents/{LABEL}.plist"
+LAUNCHD_LOG = Path.home() / "Library/Logs/clawd.log"
 
 
 def kind():
@@ -101,7 +102,6 @@ def install():
         return r.returncode == 0, r.stderr.strip()
     if k == "launchd":
         LAUNCHD_PLIST.parent.mkdir(parents=True, exist_ok=True)
-        log = Path.home() / "Library/Logs/clawd.log"
         LAUNCHD_PLIST.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -109,7 +109,7 @@ def install():
   <key>ProgramArguments</key><array><string>{exe}</string><string>run</string></array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
-  <key>StandardErrorPath</key><string>{log}</string>
+  <key>StandardErrorPath</key><string>{LAUNCHD_LOG}</string>
 </dict></plist>
 """)
         _run("launchctl", "bootout", f"gui/{os.getuid()}/{LABEL}")

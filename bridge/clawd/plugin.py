@@ -28,7 +28,7 @@ def _make_writable(path):
             os.chmod(os.path.join(root, f), 0o644)
 
 
-def _remove(path):
+def remove_tree(path):
     if path.exists():
         _make_writable(path)
         shutil.rmtree(path)
@@ -43,7 +43,7 @@ def is_installed():
 def install():
     if not claude_available():
         return False, "claude command not found"
-    _remove(INSTALLED)
+    remove_tree(INSTALLED)
     shutil.copytree(SOURCE, INSTALLED)
     _make_writable(INSTALLED)
     r = _claude("marketplace", "add", str(INSTALLED))
@@ -62,6 +62,6 @@ def uninstall():
     _claude("uninstall", PLUGIN_ID)
     _claude("marketplace", "remove", "clawd")
     try:
-        _remove(INSTALLED)
+        remove_tree(INSTALLED)
     except OSError:
         pass
