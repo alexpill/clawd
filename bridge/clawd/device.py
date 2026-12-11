@@ -98,7 +98,11 @@ class UsbLink(Link):
             return serial.Serial(path, 115200, timeout=0.2)
 
         ser = await asyncio.to_thread(_open)
-        await asyncio.sleep(0.2)
+        # Flush whatever another program left half-written (ModemManager
+        # probes new /dev/ttyACM* ports with binary frames that have no
+        # newline): an empty line ends it, then its reply is dropped.
+        await asyncio.to_thread(ser.write, b"\n")
+        await asyncio.sleep(0.3)
         ser.reset_input_buffer()
         return cls(ser)
 
