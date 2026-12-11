@@ -1,5 +1,6 @@
 """Talking to Clawd over USB or Bluetooth, with the same text protocol."""
 import asyncio
+import errno
 import glob
 import hashlib
 import hmac
@@ -216,7 +217,11 @@ async def find_usb():
         try:
             link = await UsbLink.open(path)
         except Exception as e:
-            problems.append(f"{path}: cannot open ({e})")
+            if getattr(e, "errno", None) == errno.EACCES:  # pyserial wraps it, not a PermissionError
+                problems.append(f"{path}: permission denied. Add yourself to the dialout (or uucp) group, "
+                                "then reboot: the background service keeps your old groups until then")
+            else:
+                problems.append(f"{path}: cannot open ({e})")
             continue
         clawd = Clawd(link)
         try:

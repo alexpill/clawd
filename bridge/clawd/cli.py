@@ -393,7 +393,7 @@ async def doctor(_args):
         "Quota received": "open a new Claude session and send a message",
         "Service running": "`clawd setup` or `clawd run`",
         "Clawd connected": "is Clawd on? Is Bluetooth enabled?",
-        "USB port accessible": "add yourself to the dialout (or uucp) group, then log in again",
+        "USB port accessible": "add yourself to the dialout (or uucp) group, then reboot",
     }
     for label, good in checks:
         if not good and label in hints:

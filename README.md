@@ -81,7 +81,7 @@ The service is then managed by your config; `clawd setup` notices and only handl
 
 ## Linux: USB port access
 
-- Ubuntu/Kubuntu: `sudo usermod -aG dialout $USER`, then log out and back in.
+- Ubuntu/Kubuntu: `sudo usermod -aG dialout $USER`, then reboot. Logging out is not always enough: the background service keeps the old groups until every session is closed.
 - NixOS: `users.users.<you>.extraGroups = [ "dialout" ];`
 
 Bluetooth goes through BlueZ and must be on (`bluetoothctl power on`).
