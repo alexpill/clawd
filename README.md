@@ -15,6 +15,17 @@ nix profile add github:alexpill/clawd#clawd     # or: nix profile install …
 clawd setup
 ```
 
+Without Nix, it's a regular Python package (Python 3.10+), installable with
+[uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/):
+
+```sh
+uv tool install "git+https://github.com/alexpill/clawd#subdirectory=bridge"
+# or: pipx install "git+https://github.com/alexpill/clawd#subdirectory=bridge"
+clawd setup
+```
+
+Nix is only required to build and flash the firmware (see [Development](#development-firmware)).
+
 `clawd setup` walks you through everything:
 
 1. **Pairing**: Clawd plugged in over USB or powered on nearby (Bluetooth). It shows a 6-digit code,

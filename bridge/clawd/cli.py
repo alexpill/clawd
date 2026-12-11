@@ -193,6 +193,7 @@ async def setup(_args):
             print(f"{DOT} clawd is running from a temporary path (nix run, nix develop):")
             print("  install it first, then run clawd setup again:")
             print("    nix profile add github:alexpill/clawd#clawd")
+            print('    or: uv tool install "git+https://github.com/alexpill/clawd#subdirectory=bridge"')
             print("  (or with home-manager: services.clawd.enable = true)")
         elif ask_yes("Start Clawd automatically when you log in?"):
             await c.close()

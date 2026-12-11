@@ -87,7 +87,8 @@ def install():
     exe = executable()
     if not exe:
         return False, ("clawd is not installed permanently; "
-                       "first run: nix profile add github:alexpill/clawd#clawd")
+                       "install it first: nix profile add github:alexpill/clawd#clawd, "
+                       "or uv tool install (see the README)")
     k = kind()
     if k == "systemd":
         SYSTEMD_UNIT.parent.mkdir(parents=True, exist_ok=True)
