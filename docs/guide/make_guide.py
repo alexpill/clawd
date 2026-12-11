@@ -288,8 +288,8 @@ TEXT = {
             "to it, over Bluetooth)."),
            ("Type the code", "Clawd shows six digits: type them in. You have two minutes; the bar at the "
             "bottom counts down."),
-           ("Say yes (or no)", "The wizard asks permission for two things: the <b>quota plugin</b> and "
-            "<b>autostart</b> when you log in. Your call.")],
+           ("Say yes (or no)", "The wizard asks before anything: the <b>quota plugin</b>, <b>autostart</b> when you "
+            "log in and, on Linux if needed, <b>USB access</b> for this Clawd. Your call.")],
     welcome_h="Clawd says hello.",
     welcome_p="That's it. It now follows your Claude, and you can unplug it and put it on a charger: it "
               "switches to Bluetooth by itself.",
@@ -318,7 +318,7 @@ TEXT = {
           "<code>clawd run</code>."),
          ("Start from scratch", "<code>clawd reset</code>, <b>over a USB cable only</b>: nobody can reset "
           "your Clawd remotely. No need to open the case."),
-         ("Remove it all", "<code>clawd uninstall</code> removes the service, the plugin and the pairing."),
+         ("Remove it all", "<code>clawd uninstall</code> removes the service, the plugin, the pairing and every file it made."),
          ("What about my data?", "Nothing leaves your computer. Clawd only receives a state (working, "
           "waiting…) and a percentage. Never your prompts or your code.")],
     merry="Merry Christmas!",
@@ -375,8 +375,9 @@ TEXT = {
             "Bluetooth)."),
            ("Recopie le code", "Clawd affiche six chiffres&nbsp;: tape-les. Tu as deux minutes, la barre du bas "
             "égrène le temps."),
-           ("Dis oui (ou non)", "L'assistant te demande la permission pour deux choses&nbsp;: le <b>plugin de "
-            "quota</b>, et le <b>démarrage automatique</b> à l'ouverture de ta session. C'est toi qui choisis.")],
+           ("Dis oui (ou non)", "L'assistant demande avant tout&nbsp;: le <b>plugin de quota</b>, le <b>démarrage "
+            "automatique</b> à l'ouverture de ta session et, sous Linux si besoin, l'<b>accès USB</b> pour ce "
+            "Clawd. C'est toi qui choisis.")],
     welcome_h="Clawd te dit bonjour.",
     welcome_p="C'est tout. Il suit maintenant ton Claude, et tu peux le débrancher pour le poser sur un "
               "chargeur&nbsp;: il passe en Bluetooth tout seul.",
@@ -405,7 +406,7 @@ TEXT = {
           "ou lance <code>clawd run</code>."),
          ("Repartir de zéro", "<code>clawd reset</code>, <b>par câble USB uniquement</b>&nbsp;: personne ne peut "
           "réinitialiser ton Clawd à distance. Pas besoin d'ouvrir le boîtier."),
-         ("Tout enlever de l'ordi", "<code>clawd uninstall</code> retire le service, le plugin et l'appairage."),
+         ("Tout enlever de l'ordi", "<code>clawd uninstall</code> retire le service, le plugin, l'appairage et tous ses fichiers."),
          ("Et mes données&nbsp;?", "Rien ne quitte ton ordinateur. Clawd ne reçoit qu'un état (travaille, "
           "attend…) et un pourcentage. Jamais tes prompts ni ton code.")],
     merry="Joyeux Noël&nbsp;!",

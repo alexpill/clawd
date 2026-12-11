@@ -28,11 +28,14 @@ Nix is only required to build and flash the firmware (see [Development](#develop
 
 `clawd setup` walks you through everything:
 
-1. **Pairing**: Clawd plugged in over USB or powered on nearby (Bluetooth). It shows a 6-digit code,
+1. **USB cable** (Linux only): if Clawd is plugged in but its port is not open to you, offers a udev
+   rule for this Clawd (see [Linux: USB port access](#linux-usb-port-access)). Default: no, and Clawd
+   then works over Bluetooth.
+2. **Pairing**: Clawd plugged in over USB or powered on nearby (Bluetooth). It shows a 6-digit code,
    you type it. Without pairing, Clawd answers nobody.
-2. **Quota**: offers to install a small Claude Code plugin that writes the 5-hour quota to
+3. **Quota**: offers to install a small Claude Code plugin that writes the 5-hour quota to
    `~/.claude/clawd/quota.json`. No network, no credentials. You can say no.
-3. **Autostart**: offers a service (systemd user unit on Linux, LaunchAgent on macOS). You can say no
+4. **Autostart**: offers a service (systemd user unit on Linux, LaunchAgent on macOS). You can say no
    and run `clawd run` yourself.
 
 ### With home-manager
@@ -63,7 +66,7 @@ The service is then managed by your config; `clawd setup` notices and only handl
 | `clawd demo` | cycle through the states for a minute |
 | `clawd doctor` | diagnostics, with hints |
 | `clawd reset` | factory reset, **over USB only** |
-| `clawd uninstall` | remove service, plugin and pairing from this computer |
+| `clawd uninstall` | remove service, plugin, pairing, USB rule and every file from this computer |
 
 `clawd run` is the service itself. Only one program talks to Clawd; the other commands go through it.
 
