@@ -200,7 +200,7 @@ async def setup(_args):
         elif not service.executable():
             print(f"{DOT} clawd tourne depuis un dossier temporaire (nix run, nix develop) :")
             print("  installe-le d'abord, puis relance clawd setup :")
-            print("    nix profile install github:<dépôt>#clawd")
+            print("    nix profile add github:alexpill/clawd#clawd")
             print("  (ou home-manager : services.clawd.enable = true)")
         elif ask_yes("Lancer Clawd tout seul à chaque ouverture de session ?"):
             await c.close()

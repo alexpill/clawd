@@ -9,7 +9,7 @@ l'ordinateur est loin. En bas, le quota Claude sur 5 h.
 Avec Nix (Linux ou macOS) :
 
 ```sh
-nix profile add github:<dépôt>#clawd     # ou: nix profile install …
+nix profile add github:alexpill/clawd#clawd     # ou: nix profile install …
 clawd setup
 ```
 
@@ -26,7 +26,7 @@ clawd setup
 
 ```nix
 {
-  inputs.clawd.url = "github:<dépôt>";
+  inputs.clawd.url = "github:alexpill/clawd";
   # …
   imports = [ inputs.clawd.homeManagerModules.default ];
   services.clawd.enable = true;
@@ -78,3 +78,13 @@ Si le téléversement échoue : maintiens BOOT, appuie puis relâche RESET, rel�
 Protocole (USB et Bluetooth, une commande par ligne) : `hello`, `pair start`, `pair <code> <nom>`,
 `auth <id> <hmac>`, puis `state idle|working|waiting|done|sleep`, `quota <0-100|off>`, `set`, `get`,
 `mire`, `welcome`, `demo`, `hosts`, `forget <id>`, `info`. `reset` n'est accepté qu'en USB.
+
+## Crédits
+
+Le boîtier, le logo (`sketches/clawd/logo.h`) et le firmware d'origine (`sketches/clawd_mochi/`) viennent de
+[clawd-mochi](https://github.com/yousifamanuel/clawd-mochi) de Yousuf Amanuel, sous licence MIT
+(voir [LICENSE-clawd-mochi](LICENSE-clawd-mochi)). Claude et Claude Code sont des produits d'Anthropic ;
+ce projet est perso et non officiel.
+
+Le guide de démarrage illustré est dans [docs/guide/clawd-guide.pdf](docs/guide/clawd-guide.pdf)
+(`python3 docs/guide/make_guide.py` pour le régénérer).

@@ -87,7 +87,7 @@ def install():
     exe = executable()
     if not exe:
         return False, ("clawd n'est pas installé durablement ; "
-                       "fais d'abord : nix profile install github:<dépôt>#clawd")
+                       "fais d'abord : nix profile add github:alexpill/clawd#clawd")
     k = kind()
     if k == "systemd":
         SYSTEMD_UNIT.parent.mkdir(parents=True, exist_ok=True)
