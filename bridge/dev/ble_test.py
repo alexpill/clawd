@@ -1,4 +1,4 @@
-"""Test Bluetooth de bout en bout : appairage par code, authentification, commandes.
+"""End-to-end Bluetooth test: code pairing, authentication, commands.
 
     nix develop -c python3 bridge/dev/ble_test.py
 """
@@ -11,12 +11,12 @@ TX = "4c415744-0003-4b1d-9e7f-c1a3d0c0ffee"
 
 
 async def main():
-    print("Recherche de Clawd en Bluetooth…")
+    print("Looking for Clawd over Bluetooth…")
     dev = await BleakScanner.find_device_by_filter(
         lambda d, ad: SVC in [u.lower() for u in ad.service_uuids], timeout=15)
     if not dev:
-        print("Clawd introuvable."); return
-    print("Trouvé :", dev.name, dev.address)
+        print("Clawd not found."); return
+    print("Found:", dev.name, dev.address)
     q, buf = asyncio.Queue(), bytearray()
 
     def on_notify(_, data):
@@ -34,7 +34,7 @@ async def main():
             return r
 
         await tx("pair start")
-        code = input("Code affiché sur Clawd : ").strip()
+        code = input("Code shown on Clawd: ").strip()
         r = await tx(f"pair {code} test-ble")
         if not r.startswith("ok "):
             return
@@ -44,6 +44,6 @@ async def main():
         await tx(f"auth {host_id} {mac}", hide=True)
         for cmd in ["quota 42", "state working", "info", "reset"]:
             await tx(cmd)
-        print("Le dernier « reset » doit être refusé : il n'est permis qu'en USB.")
+        print("The last `reset` must be refused: it is only allowed over USB.")
 
 asyncio.run(main())

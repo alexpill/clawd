@@ -1,4 +1,4 @@
-"""Ce que fait Claude Code : état des sessions et quota sur 5 h."""
+"""What Claude Code is doing: session states and the 5-hour quota."""
 import json
 import os
 import time
@@ -7,7 +7,7 @@ from pathlib import Path
 
 CLAUDE_DIR = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 SESSIONS_DIR = CLAUDE_DIR / "sessions"
-QUOTA_FILE = CLAUDE_DIR / "clawd" / "quota.json"  # écrit par le plugin Claude Code
+QUOTA_FILE = CLAUDE_DIR / "clawd" / "quota.json"  # written by the Claude Code plugin
 
 
 def pid_alive(pid):
@@ -23,8 +23,8 @@ def pid_alive(pid):
 
 
 def read_sessions():
-    """Sessions vivantes, du même registre que `claude agents --json`.
-    Un fichier peut survivre à un processus tué : on vérifie le pid."""
+    """Live sessions, from the same registry as `claude agents --json`.
+    A file can outlive a killed process, so the pid is checked."""
     sessions = []
     for f in SESSIONS_DIR.glob("*.json"):
         try:
@@ -39,7 +39,7 @@ def read_sessions():
 
 
 def aggregate(sessions):
-    """Une session qui attend l'emporte, puis une session qui travaille."""
+    """A waiting session wins, then a working one."""
     statuses = {s.get("status") for s in sessions}
     if "waiting" in statuses:
         return "waiting"
@@ -49,7 +49,7 @@ def aggregate(sessions):
 
 
 class Mood:
-    """État de Clawd ; « fini » = la fin d'une activité, pendant `done_secs`."""
+    """Clawd's state; `done` is the end of some activity, held for `done_secs`."""
 
     def __init__(self, done_secs=15 * 60):
         self.current = "idle"
@@ -68,7 +68,7 @@ class Mood:
 
 
 def read_quota():
-    """Le quota 5 h en %, ou None si inconnu. Une fenêtre passée repart à 0."""
+    """The 5-hour quota in %, or None if unknown. A past window starts again at 0."""
     try:
         data = json.loads(QUOTA_FILE.read_text())
         pct = float(data["percentUsed"])

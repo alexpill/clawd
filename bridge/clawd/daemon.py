@@ -1,8 +1,8 @@
-"""`clawd run` : le service en fond qui tient Clawd à jour.
+"""`clawd run`: the background service that keeps Clawd up to date.
 
-Il garde la liaison avec Clawd (USB ou Bluetooth) et ouvre une petite socket
-locale par laquelle les autres commandes (`clawd config`…) passent, puisqu'un
-seul programme à la fois peut parler à Clawd.
+It holds the link to Clawd (USB or Bluetooth) and opens a small local socket
+that the other commands (`clawd config`…) go through, since only one program
+at a time can talk to Clawd.
 """
 import asyncio
 import json
@@ -34,7 +34,7 @@ class Daemon:
         self.sent_quota = "?"
         self.next_ping = 0.0
 
-    # ── Socket de contrôle ────────────────────────────────────────────────
+    # ── Control socket ────────────────────────────────────────────────
 
     def status(self):
         c = self.clawd
@@ -53,23 +53,23 @@ class Daemon:
             if line == "@status":
                 reply = {"ok": True, **self.status()}
             elif not self.clawd:
-                reply = {"ok": False, "error": "Clawd n'est pas connecté"}
+                reply = {"ok": False, "error": "Clawd is not connected"}
             else:
                 async with self.lock:
                     try:
                         reply = {"ok": True, "transport": self.clawd.link.kind,
                                  "lines": await self.clawd.cmd(line, timeout=6)}
                     except device.LinkLost as e:
-                        reply = {"ok": False, "error": f"liaison perdue : {e}"}
+                        reply = {"ok": False, "error": f"link lost: {e}"}
                     except device.ClawdError as e:
                         reply = {"ok": False, "error": str(e)}
-                # Démo et mire : on laisse l'écran tranquille un moment, puis
-                # on reprend la main en renvoyant l'état.
+                # Demo and swatches: leave the screen alone for a while, then
+                # take over again by resending the state.
                 if line == "demo":
                     self.paused_until = time.time() + 60
-                elif line == "mire":
+                elif line == "swatch":
                     self.paused_until = time.time() + 180
-                elif line.startswith(("mire ", "set bg", "state")):
+                elif line.startswith(("swatch ", "set bg", "state")):
                     self.paused_until = 0
                 self._reset_sent()
             writer.write((json.dumps(reply) + "\n").encode())
@@ -77,7 +77,7 @@ class Daemon:
         finally:
             writer.close()
 
-    # ── Boucle ────────────────────────────────────────────────────────────
+    # ── Loop ────────────────────────────────────────────────────────────
 
     async def tick(self):
         now = time.time()
@@ -92,7 +92,7 @@ class Daemon:
             if self.state != self.sent_state:
                 await self.clawd.cmd(f"state {self.state}")
                 if self.sent_state is not None:
-                    log("état :", self.state)
+                    log("state:", self.state)
                 self.sent_state = self.state
             if self.quota != self.sent_quota:
                 await self.clawd.cmd(f"quota {'off' if self.quota is None else self.quota}")
@@ -101,19 +101,19 @@ class Daemon:
                 await self.clawd.cmd("ping")
                 self.next_ping = now + PING_SECS
         if not self.clawd.link.alive:
-            raise device.LinkLost("lien fermé")
+            raise device.LinkLost("link closed")
 
     async def main(self):
         config.STATE_DIR.mkdir(parents=True, exist_ok=True)
         config.SOCKET.unlink(missing_ok=True)
         server = await asyncio.start_unix_server(self.handle, path=str(config.SOCKET))
         config.SOCKET.chmod(0o600)
-        log("clawd démarré, recherche de", self.cfg.get("name", "Clawd"))
+        log("clawd started, looking for", self.cfg.get("name", "Clawd"))
         backoff = 5
         async with server:
             while True:
                 if not self.clawd:
-                    # Relu à chaque essai : `clawd setup` ou `reset` a pu changer l'appairage.
+                    # Reread on every attempt: `clawd setup` or `reset` may have changed the pairing.
                     self.cfg = config.load()
                     if not self.cfg.get("host_id"):
                         await asyncio.sleep(10)
@@ -121,18 +121,18 @@ class Daemon:
                     try:
                         self.clawd = await device.connect(self.cfg)
                     except Exception as e:
-                        log("connexion impossible :", e)
+                        log("cannot connect:", e)
                     if not self.clawd:
                         await asyncio.sleep(backoff)
                         backoff = min(60, backoff * 2)
                         continue
                     backoff = 5
                     self._reset_sent()
-                    log(f"connecté à {self.clawd.info.get('name')} en {self.clawd.link.kind.upper()}")
+                    log(f"connected to {self.clawd.info.get('name')} over {self.clawd.link.kind.upper()}")
                 try:
                     await self.tick()
                 except (device.ClawdError, OSError) as e:
-                    log("liaison perdue :", e)
+                    log("link lost:", e)
                     await self.clawd.close()
                     self.clawd = None
                     continue
@@ -142,7 +142,7 @@ class Daemon:
 def run():
     cfg = config.load()
     if not cfg.get("host_id"):
-        log("Clawd n'est pas appairé : lance d'abord « clawd setup ».")
+        log("Clawd is not paired: run `clawd setup` first.")
         return 1
     try:
         asyncio.run(Daemon(cfg).main())
@@ -151,10 +151,10 @@ def run():
     return 0
 
 
-# ── Côté client : passer par le service s'il tourne ──────────────────────────
+# ── Client side: go through the service if it runs ──────────────────────────
 
 async def ask(line, timeout=10):
-    """Envoie une ligne au service ; None s'il ne tourne pas."""
+    """Send a line to the service; None if it is not running."""
     try:
         reader, writer = await asyncio.wait_for(
             asyncio.open_unix_connection(str(config.SOCKET)), 2)

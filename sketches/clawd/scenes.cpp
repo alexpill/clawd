@@ -6,8 +6,8 @@
 #include "auth.h"
 #include "settings.h"
 
-// Tout est posé sur une grille de 4 px : les mouvements avancent par crans,
-// comme les marches du boîtier imprimé.
+// Everything sits on a 4 px grid: movements go in steps, like the blocky
+// printed case.
 static inline int16_t q4(float v) { return (int16_t)lroundf(v / 4.f) * 4; }
 
 static uint32_t hash01(uint32_t n, uint32_t mod) {
@@ -18,14 +18,14 @@ static uint32_t hash01(uint32_t n, uint32_t mod) {
   return n % mod;
 }
 
-// Hauteur des yeux pendant un clignement : 200 ms tous les `per` ms.
+// Eye height during a blink: 200 ms every `per` ms.
 static int16_t blinkH(uint32_t t, uint32_t per, uint32_t off) {
   static const int16_t H[] = {44, 20, 8, 20, 44};
   uint32_t ph = (t + off) % per;
   return ph >= 200 ? 64 : H[ph / 40];
 }
 
-static const int16_t EY = 60;  // haut de la zone des yeux
+static const int16_t EY = 60;  // top of the eye area
 
 static void eyes(float dx, float dy, int16_t h, int16_t y, uint16_t col) {
   h = max<int16_t>(8, q4(h));
@@ -34,7 +34,7 @@ static void eyes(float dx, float dy, int16_t h, int16_t y, uint16_t col) {
   fb->fillRect(176 + q4(dx), cy - h / 2, 32, h, col);
 }
 
-// Œil plissé « > » ou « < » en blocs de 8 px.
+// Squinting ">" or "<" eye, in 8 px blocks.
 static void chevron(int16_t x, int16_t y, bool flip, uint16_t col) {
   for (int r = 0; r < 7; r++) {
     int k = r <= 3 ? r : 6 - r;
@@ -81,7 +81,7 @@ static void quotaBlocks(uint16_t off, uint16_t on) {
   text(buf, 224 - strlen(buf) * 12 + 2, y - 3, 2, hot ? pal.hot : on);
 }
 
-// ── États ────────────────────────────────────────────────────
+// ── States ────────────────────────────────────────────────────
 
 static void sceneIdle(uint32_t t) {
   uint32_t g = (t / 5200) % 3, ph = t % 5200;
@@ -92,7 +92,7 @@ static void sceneIdle(uint32_t t) {
   quotaBlocks(pal.off, pal.on);
 }
 
-// « Tape » : il regarde son petit clavier, les touches crépitent.
+// "Typing": it looks down at its little keyboard, keys crackle.
 static void sceneWorking(uint32_t t) {
   fb->fillScreen(pal.bg);
   eyes(0, 10, min<int16_t>(48, blinkH(t, 4700, 300)), EY - 8, pal.ink);
@@ -108,7 +108,7 @@ static void sceneWorking(uint32_t t) {
   quotaBlocks(pal.off, pal.on);
 }
 
-// « Il t'attend » : bulle « ? », cadre blanc qui pulse.
+// "Waiting for you": "?" bubble, pulsing white frame.
 static void sceneWaiting(uint32_t t) {
   fb->fillScreen(pal.bg);
   float bounce = fabsf(sinf(t / 260.f));
@@ -123,7 +123,7 @@ static void sceneWaiting(uint32_t t) {
   quotaBlocks(pal.off, pal.on);
 }
 
-// « Fini » : yeux plissés qui sautillent puis se posent, étincelles.
+// "Done": squinting eyes bounce then settle, sparkles.
 static void sceneDone(uint32_t t, uint32_t e) {
   fb->fillScreen(pal.bg);
   float k = e < 2400 ? 1.f - e / 2400.f : 0.f;
@@ -136,7 +136,7 @@ static void sceneDone(uint32_t t, uint32_t e) {
   quotaBlocks(pal.off, pal.on);
 }
 
-// « Dodo » : PC absent, yeux fermés, des z qui montent.
+// "Sleep": no computer, eyes closed, rising z's.
 static void sceneSleep(uint32_t t) {
   fb->fillScreen(pal.bg);
   eyes(0, 12, 8, EY, pal.ink);
@@ -146,26 +146,26 @@ static void sceneSleep(uint32_t t) {
   }
 }
 
-// Du plus rouge au plus jaune ; la 9 est l'ancien orange, pour comparer.
-const uint32_t MIRE[9] = {0xFF4A00, 0xFF5A00, 0xFF6A00, 0xFF7400, 0xFF7F00,
+// From reddest to yellowest; 9 is the old orange, for comparison.
+const uint32_t SWATCHES[9] = {0xFF4A00, 0xFF5A00, 0xFF6A00, 0xFF7400, 0xFF7F00,
                           0xFF8A00, 0xFF9500, 0xF26B1D, 0xE2763A};
 
-static void sceneMire() {
+static void sceneSwatches() {
   fb->fillScreen(0);
   for (int i = 0; i < 9; i++) {
     int16_t x = (i % 3) * 80, y = (i / 3) * 80;
-    fb->fillRect(x, y, 80, 80, rgb565(MIRE[i]));
+    fb->fillRect(x, y, 80, 80, rgb565(SWATCHES[i]));
     char n[2] = {char('1' + i), 0};
     text(n, x + 6, y + 6, 3, pal.ink);
   }
 }
 
-// Appairage : il regarde le code, une barre de blocs égrène le temps restant.
+// Pairing: it looks at the code, a block bar counts down the time left.
 static void scenePairing(uint32_t t) {
   fb->fillScreen(pal.bg);
   eyes(0, 8, min<int16_t>(40, blinkH(t, 3900, 0)), 16, pal.ink);
   text("CODE", 120 - 4 * 6, 100, 1, pal.on);
-  // 6 chiffres en taille 5 : 30 px par caractère, groupés 3 + 3
+  // 6 digits at size 5: 30 px per character, grouped 3 + 3
   const char* c = pairCode();
   char a[4] = {c[0], c[1], c[2], 0}, b[4] = {c[3], c[4], c[5], 0};
   text(a, 18, 120, 5, pal.ink);
@@ -174,7 +174,7 @@ static void scenePairing(uint32_t t) {
   for (int i = 0; i < 10; i++) fb->fillRect(40 + i * 16, 196, 12, 8, i < n ? pal.on : pal.off);
 }
 
-// Bienvenue : yeux plissés de joie, étincelles, « Salut ! ».
+// Welcome: happy squinting eyes, sparkles, "Hello!".
 static void sceneWelcome(uint32_t t, uint32_t e) {
   fb->fillScreen(pal.bg);
   int16_t dy = -q4(fabsf(sinf(e / 140.f)) * 10);
@@ -183,7 +183,7 @@ static void sceneWelcome(uint32_t t, uint32_t e) {
   static const int16_t SP[][3] = {{120, 0, 0}, {16, 20, 300}, {224, 30, 600}, {96, 76, 900}, {150, 96, 1200}};
   static const int8_t R[] = {0, 1, 2, 3, 2, 1, 0, 0};
   for (auto& s : SP) spark(s[0], EY + s[1], R[((t + s[2]) / 110) % 8], pal.hot);
-  text("Salut !", 120 - 7 * 9, 176, 3, pal.cream);
+  text("Hello!", 120 - 6 * 9, 176, 3, pal.cream);
 }
 
 #define WELCOME_MS 4000UL
@@ -196,7 +196,7 @@ void render(uint32_t now) {
     if (e < WELCOME_MS) { sceneWelcome(now, e); return; }
     model.welcomeAt = 0;
   }
-  if (model.mire) { sceneMire(); return; }
+  if (model.swatches) { sceneSwatches(); return; }
   uint32_t e = now - model.moodSince;
   switch (model.mood) {
     case Mood::Idle:    sceneIdle(now); break;

@@ -1047,8 +1047,8 @@ void setup() {
   // ── Start WiFi ─────────────────────────────────────────────
   WiFi.mode(WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS);
-  // ESP32-C3 Super Mini : antenne mal conçue, la pleine puissance rend
-  // le Wi-Fi quasi inutilisable. 8,5 dBm est le correctif connu.
+  // ESP32-C3 Super Mini: poorly designed antenna, full power makes Wi-Fi
+  // nearly unusable. 8.5 dBm is the known fix.
   WiFi.setTxPower(WIFI_POWER_8_5dBm);
 
   // ── WiFi info screen (stays until first web request) ───────

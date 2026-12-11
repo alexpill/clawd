@@ -1,27 +1,27 @@
-// Commandes texte, une par ligne, identiques en USB et en Bluetooth.
+// Text commands, one per line, the same over USB and Bluetooth.
 //
-// Sans authentification :
-//   hello                         version, nombre d'ordinateurs appairés, nonce
-//   auth <id> <hmac>              s'authentifier (voir auth.h)
-//   pair start | pair cancel      afficher / retirer le code d'appairage
-//   pair <code> [nom]             appairer cet ordinateur → « ok <id> <clé> »
-//   ping                          → pong
-//   reset                         réinitialisation d'usine (USB seulement)
+// Without authentication:
+//   hello                         version, number of paired computers, nonce
+//   auth <id> <hmac>              authenticate (see auth.h)
+//   pair start | pair cancel      show / hide the pairing code
+//   pair <code> [name]            pair this computer -> "ok <id> <key>"
+//   ping                          -> pong
+//   reset                         factory reset (USB only)
 //
-// Authentifié :
+// Authenticated:
 //   state idle|working|waiting|done|sleep
 //   quota <0-100> | quota off
-//   set <réglage> <valeur> | get  réglages (voir settings.h)
-//   mire [n]                      mire de couleurs, n = choisit l'orange n
-//   welcome                       animation de bienvenue
-//   demo                          fait défiler les états
-//   hosts | forget <id>           ordinateurs appairés
-//   info                          état courant
+//   set <setting> <value> | get   settings (see settings.h)
+//   swatch [n]                    color swatches; n picks orange n
+//   welcome                       welcome animation
+//   demo                          cycles through the states
+//   hosts | forget <id>           paired computers
+//   info                          current state
 //
-// Réponses : « ok … », « pong », « clawd … » ou « err <raison> ».
+// Replies: "ok …", "pong", "clawd …" or "err <reason>".
 #pragma once
 #include <Arduino.h>
 #include "auth.h"
 
 void handleLine(String line, Session& s, Print& out);
-void protocolTick(uint32_t now);  // délais : sommeil sans PC, démo, fin de « fini »
+void protocolTick(uint32_t now);  // timers: sleep without a computer, demo, end of `done`

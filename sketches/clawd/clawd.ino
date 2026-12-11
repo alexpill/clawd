@@ -1,9 +1,9 @@
 /*
- * Clawd : compagnon de bureau qui montre ce que fait Claude Code.
- * ESP32-C3 Super Mini + ST7789 1,54" 240×240 (câblage de clawd-mochi).
+ * Clawd: a desk buddy that shows what Claude Code is doing.
+ * ESP32-C3 Super Mini + ST7789 1.54" 240x240 (clawd-mochi wiring).
  *
- * L'ordinateur envoie des commandes texte (protocol.h), par USB série à
- * 115200 bauds ou en Bluetooth (ble.h). Il faut d'abord l'appairer (auth.h).
+ * The computer sends text commands (protocol.h) over USB serial at 115200
+ * baud or over Bluetooth (ble.h). It has to be paired first (auth.h).
  */
 #include "auth.h"
 #include "ble.h"
@@ -32,7 +32,7 @@ static void readSerial() {
 
 void setup() {
   Serial.begin(115200);
-  Serial.setTxTimeoutMs(0);  // ne jamais bloquer si aucun PC n'écoute
+  Serial.setTxTimeoutMs(0);  // never block when no computer is listening
   usb.usb = true;
   settingsLoad();
   authLoad();
@@ -40,7 +40,7 @@ void setup() {
   bootSplash();
   bleBegin();
   model.moodSince = millis();
-  Serial.printf("clawd fw=%s pret %s (heap libre %u)\n", FW_VERSION, bleName(), ESP.getFreeHeap());
+  Serial.printf("clawd fw=%s ready %s (free heap %u)\n", FW_VERSION, bleName(), ESP.getFreeHeap());
 }
 
 void loop() {

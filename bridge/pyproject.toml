@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "clawd"
 version = "0.2.0"
-description = "Clawd, le compagnon de bureau de Claude Code"
+description = "Clawd, the desk buddy for Claude Code"
 requires-python = ">=3.10"
 dependencies = ["pyserial", "bleak"]
 

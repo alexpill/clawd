@@ -1,20 +1,20 @@
-// Appairage par code et authentification des ordinateurs.
+// Code pairing and computer authentication.
 //
-// Appairage : l'ordinateur envoie « pair start », Clawd affiche un code à
-// 6 chiffres, l'ordinateur renvoie « pair <code> <nom> ». Clawd crée alors une
-// clé secrète pour cet ordinateur, la lui donne une seule fois et la garde.
+// Pairing: the computer sends `pair start`, Clawd shows a 6-digit code, the
+// computer sends back `pair <code> <name>`. Clawd then creates a secret key for
+// that computer, hands it over once, and keeps it.
 //
-// Connexion : « hello » donne un nonce, l'ordinateur répond
-// « auth <id> <HMAC-SHA256(clé, nonce) en hexa> ». La clé ne circule jamais
-// après l'appairage.
+// Connecting: `hello` gives a nonce, the computer answers
+// `auth <id> <HMAC-SHA256(key, nonce) in hex>`. The key never travels again
+// after pairing.
 #pragma once
 #include <Arduino.h>
 
 #define MAX_HOSTS 4
 
-// Une conversation avec un ordinateur, par transport.
+// A conversation with one computer, per transport.
 struct Session {
-  bool usb = false;      // l'USB autorise la réinitialisation d'usine
+  bool usb = false;      // USB allows a factory reset
   bool authed = false;
   int8_t host = -1;
   char nonce[33] = {0};
@@ -31,5 +31,5 @@ void pairStart();
 void pairCancel();
 bool pairActive();
 const char* pairCode();
-float pairRemaining();  // de 1 à 0 pendant la fenêtre d'appairage
+float pairRemaining();  // from 1 to 0 during the pairing window
 bool pairFinish(const String& code, const String& name, String& id, String& keyHex, String& err);

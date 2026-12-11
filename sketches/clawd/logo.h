@@ -1,4 +1,4 @@
-// Logo Anthropic (données reprises de clawd-mochi, MIT).
+// Anthropic logo (data taken from clawd-mochi, MIT).
 #pragma once
 #include <Arduino.h>
 

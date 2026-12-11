@@ -12,7 +12,7 @@ static void hostContact() {
 }
 
 static void factoryReset(Print& out) {
-  out.println("ok reinitialisation, redemarrage");
+  out.println("ok reset, restarting");
   Serial.flush();
   nvs().clear();
   bleForgetAll();
@@ -29,7 +29,7 @@ void handleLine(String line, Session& s, Print& out) {
   cmd.toLowerCase();
   arg.trim();
 
-  // ── Sans authentification ──────────────────────────────────
+  // ── Without authentication ──────────────────────────────────
   if (cmd == "hello") {
     newNonce(s);
     out.printf("clawd fw=%s name=%s paired=%u transport=%s nonce=%s\n", FW_VERSION, bleName(),
@@ -43,12 +43,12 @@ void handleLine(String line, Session& s, Print& out) {
       hostContact();
       out.println("ok");
     } else {
-      out.println("err authentification refusee");
+      out.println("err authentication refused");
     }
     return;
   }
   if (cmd == "pair") {
-    if (arg == "start") { pairStart(); out.println("ok code affiche"); return; }
+    if (arg == "start") { pairStart(); out.println("ok code shown"); return; }
     if (arg == "cancel") { pairCancel(); out.println("ok"); return; }
     int sp2 = arg.indexOf(' ');
     String code = sp2 < 0 ? arg : arg.substring(0, sp2);
@@ -68,20 +68,20 @@ void handleLine(String line, Session& s, Print& out) {
     return;
   }
   if (cmd == "reset") {
-    if (!s.usb) { out.println("err reinitialisation possible par USB seulement"); return; }
+    if (!s.usb) { out.println("err reset is allowed over USB only"); return; }
     factoryReset(out);
     return;
   }
 
-  // ── Authentifié ────────────────────────────────────────────
-  if (!s.authed) { out.println("err non authentifie"); return; }
+  // ── Authenticated ────────────────────────────────────────────
+  if (!s.authed) { out.println("err not authenticated"); return; }
   hostContact();
 
   if (cmd == "state") {
     Mood m;
-    if (!parseMood(arg, m)) { out.println("err etat inconnu"); return; }
+    if (!parseMood(arg, m)) { out.println("err unknown state"); return; }
     model.demo = false;
-    model.mire = false;
+    model.swatches = false;
     setMood(m);
     out.println("ok");
   } else if (cmd == "quota") {
@@ -89,35 +89,35 @@ void handleLine(String line, Session& s, Print& out) {
     else {
       char* end;
       long v = strtol(arg.c_str(), &end, 10);
-      if (!arg.length() || *end || v < 0 || v > 100) { out.println("err quota 0-100 ou off"); return; }
+      if (!arg.length() || *end || v < 0 || v > 100) { out.println("err quota 0-100 or off"); return; }
       model.quota = v;
     }
     out.println("ok");
   } else if (cmd == "set") {
     int sp2 = arg.indexOf(' ');
     String err;
-    if (sp2 < 0) { out.println("err set <reglage> <valeur>"); return; }
+    if (sp2 < 0) { out.println("err set <setting> <value>"); return; }
     if (settingsSet(arg.substring(0, sp2), arg.substring(sp2 + 1), err)) {
-      if (arg.startsWith("bg")) model.mire = false;
+      if (arg.startsWith("bg")) model.swatches = false;
       out.println("ok");
     } else {
       out.printf("err %s\n", err.c_str());
     }
   } else if (cmd == "get") {
     settingsPrint(out);
-  } else if (cmd == "mire") {
+  } else if (cmd == "swatch") {
     if (!arg.length()) {
-      model.mire = true;
-      for (int i = 0; i < 9; i++) out.printf("mire %d %06lX\n", i + 1, (unsigned long)MIRE[i]);
+      model.swatches = true;
+      for (int i = 0; i < 9; i++) out.printf("swatch %d %06lX\n", i + 1, (unsigned long)SWATCHES[i]);
       out.println("ok");
     } else {
       long n = arg.toInt();
       String err;
-      if (n < 1 || n > 9) { out.println("err mire 1-9"); return; }
+      if (n < 1 || n > 9) { out.println("err swatch 1-9"); return; }
       char buf[8];
-      snprintf(buf, sizeof buf, "%06lX", (unsigned long)MIRE[n - 1]);
+      snprintf(buf, sizeof buf, "%06lX", (unsigned long)SWATCHES[n - 1]);
       settingsSet("bg", buf, err);
-      model.mire = false;
+      model.swatches = false;
       out.printf("ok bg %s\n", buf);
     }
   } else if (cmd == "welcome") {
@@ -125,19 +125,19 @@ void handleLine(String line, Session& s, Print& out) {
     out.println("ok");
   } else if (cmd == "demo") {
     model.demo = true;
-    model.mire = false;
+    model.swatches = false;
     model.demoNext = 0;
     if (model.quota < 0) model.quota = 42;
     out.println("ok");
   } else if (cmd == "hosts") {
     hostsPrint(out);
   } else if (cmd == "forget") {
-    out.println(hostForget(arg) ? "ok" : "err inconnu");
+    out.println(hostForget(arg) ? "ok" : "err unknown host");
   } else if (cmd == "info") {
     out.printf("clawd fw=%s state=%s quota=%d ", FW_VERSION, moodName(model.mood), model.quota);
     settingsPrint(out);
   } else {
-    out.println("err commande inconnue");
+    out.println("err unknown command");
   }
 }
 

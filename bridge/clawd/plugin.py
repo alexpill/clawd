@@ -1,4 +1,4 @@
-"""Le plugin Claude Code « clawd », qui écrit le quota 5 h pour `clawd run`."""
+"""The `clawd` Claude Code plugin, which writes the 5-hour quota for `clawd run`."""
 import shutil
 import subprocess
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 from . import config
 
 SOURCE = Path(__file__).parent / "claude_plugin"
-# Copie stable : sous Nix, SOURCE change de chemin à chaque mise à jour.
+# Stable copy: under Nix, SOURCE moves on every update.
 INSTALLED = config.DATA_DIR / "claude-plugin"
 PLUGIN_ID = "clawd@clawd"
 
@@ -27,7 +27,7 @@ def is_installed():
 
 def install():
     if not claude_available():
-        return False, "commande claude introuvable"
+        return False, "claude command not found"
     if INSTALLED.exists():
         shutil.rmtree(INSTALLED)
     shutil.copytree(SOURCE, INSTALLED)

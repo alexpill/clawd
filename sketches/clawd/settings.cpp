@@ -37,7 +37,7 @@ bool settingsSet(const String& key, const String& value, String& err) {
     prefs.putUInt("bg", cfg.bg);
     paletteRefresh();
   } else if (key == "sleep") {
-    if (!parseLong(value, 30, 3600, v)) { err = "sleep 30-3600 (secondes)"; return false; }
+    if (!parseLong(value, 30, 3600, v)) { err = "sleep 30-3600 (seconds)"; return false; }
     cfg.sleepS = v;
     prefs.putUShort("sleep", cfg.sleepS);
   } else if (key == "done") {
@@ -49,7 +49,7 @@ bool settingsSet(const String& key, const String& value, String& err) {
     cfg.quotaBar = value == "on";
     prefs.putBool("quotabar", cfg.quotaBar);
   } else {
-    err = "reglage inconnu (light, bg, sleep, done, quotabar)";
+    err = "unknown setting (light, bg, sleep, done, quotabar)";
     return false;
   }
   return true;

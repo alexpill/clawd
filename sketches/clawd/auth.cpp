@@ -69,10 +69,10 @@ bool authCheck(Session& s, const String& id, const String& macHex) {
     hex(mac, sizeof mac, expect);
     String got = macHex;
     got.toLowerCase();
-    // comparaison sans fuite de temps
+    // constant-time comparison
     uint8_t diff = got.length() != 64;
     for (int k = 0; k < 64 && k < (int)got.length(); k++) diff |= got[k] ^ expect[k];
-    s.nonce[0] = 0;  // un nonce ne sert qu'une fois
+    s.nonce[0] = 0;  // a nonce is single-use
     if (diff) return false;
     s.authed = true;
     s.host = i;
@@ -121,14 +121,14 @@ float pairRemaining() {
 }
 
 bool pairFinish(const String& c, const String& name, String& id, String& keyHex, String& err) {
-  if (!pairActive()) { err = "pas d'appairage en cours"; return false; }
+  if (!pairActive()) { err = "no pairing in progress"; return false; }
   if (c != code) {
-    if (++tries >= PAIR_MAX_TRIES) { pairing = false; err = "trop d'essais, appairage annule"; }
-    else err = "mauvais code";
+    if (++tries >= PAIR_MAX_TRIES) { pairing = false; err = "too many tries, pairing cancelled"; }
+    else err = "wrong code";
     return false;
   }
   pairing = false;
-  // place libre, sinon on remplace la plus ancienne
+  // a free slot, otherwise replace the oldest
   int slot = -1;
   for (int i = 0; i < MAX_HOSTS; i++) if (!hosts[i].used) { slot = i; break; }
   if (slot < 0) { slot = nextSlot; nextSlot = (nextSlot + 1) % MAX_HOSTS; }
@@ -139,7 +139,7 @@ bool pairFinish(const String& c, const String& name, String& id, String& keyHex,
   esp_fill_random(idb, sizeof idb);
   hex(idb, sizeof idb, h.id);
   esp_fill_random(h.key, sizeof h.key);
-  strncpy(h.name, name.length() ? name.c_str() : "ordinateur", sizeof h.name - 1);
+  strncpy(h.name, name.length() ? name.c_str() : "computer", sizeof h.name - 1);
   saveHosts();
   char k[33];
   hex(h.key, sizeof h.key, k);

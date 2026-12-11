@@ -1,9 +1,10 @@
-"""Génère le guide de démarrage de Clawd (HTML puis PDF via Chrome sans fenêtre).
+"""Builds Clawd's getting-started guide (HTML, then PDF through headless Chrome),
+in English (clawd-guide.pdf) and French (clawd-guide-fr.pdf).
 
     python3 docs/guide/make_guide.py
 
-Les écrans sont redessinés avec la même géométrie que sketches/clawd/scenes.cpp,
-pour que le guide montre exactement ce que Clawd affiche.
+The screens are redrawn with the same geometry as sketches/clawd/scenes.cpp,
+so the guide shows exactly what Clawd displays.
 """
 import shutil
 import subprocess
@@ -11,21 +12,21 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-REPO = "github:alexpill/clawd"  # ← adresse du dépôt à donner au collègue
+REPO = "github:alexpill/clawd"
 
-# ── Palette du firmware ──────────────────────────────────────────────────────
+# ── Firmware palette ──────────────────────────────────────────────────────
 BG = "#FF6A00"
 INK = "#17110D"
 CREAM = "#F2ECE2"
 ON = "#5A2810"
 HOT = "#FFF4E6"
 WHITE = "#FFFFFF"
-DEEP = "#D15700"   # bg × 0,82
-OFF = "#E35E00"    # bg × 0,89
-MIRE = ["#FF4A00", "#FF5A00", "#FF6A00", "#FF7400", "#FF7F00",
+DEEP = "#D15700"   # bg × 0.82
+OFF = "#E35E00"    # bg × 0.89
+SWATCHES = ["#FF4A00", "#FF5A00", "#FF6A00", "#FF7400", "#FF7F00",
         "#FF8A00", "#FF9500", "#F26B1D", "#E2763A"]
 
-# ── Police 5×7 façon Adafruit GFX (avance de 6 px par caractère) ─────────────
+# ── 5×7 font, Adafruit GFX style (6 px advance per character) ─────────────
 GLYPHS = {
     "0": ".###.|#...#|#..##|#.#.#|##..#|#...#|.###.",
     "1": "..#..|.##..|..#..|..#..|..#..|..#..|.###.",
@@ -40,6 +41,9 @@ GLYPHS = {
     "%": "##...|##..#|...#.|..#..|.#...|#..##|...##",
     "?": ".###.|#...#|....#|...#.|..#..|.....|..#..",
     "z": ".....|.....|#####|...#.|..#..|.#...|#####",
+    "H": "#...#|#...#|#...#|#####|#...#|#...#|#...#",
+    "e": ".....|.....|.###.|#...#|#####|#....|.###.",
+    "o": ".....|.....|.###.|#...#|#...#|#...#|.###.",
     "C": ".###.|#...#|#....|#....|#....|#...#|.###.",
     "O": ".###.|#...#|#...#|#...#|#...#|#...#|.###.",
     "D": "###..|#..#.|#...#|#...#|#...#|#..#.|###..",
@@ -55,7 +59,7 @@ GLYPHS = {
 
 
 class Screen:
-    """Un écran 240×240 dessiné en rectangles, comme le framebuffer de Clawd."""
+    """A 240×240 screen drawn as rectangles, like Clawd's framebuffer."""
 
     def __init__(self, bg=BG):
         self.parts = [f'<rect width="240" height="240" fill="{bg}"/>']
@@ -126,7 +130,7 @@ def quota(s, pct):
 
 
 def quota_zoom(pct=64):
-    """La barre seule, en gros."""
+    """The bar alone, enlarged."""
     sub = Screen()
     quota(sub, pct)
     body = "".join(sub.parts[1:])
@@ -175,7 +179,7 @@ def scene_done(q=42):
 
 
 def scene_sleep():
-    s = Screen("#B84C00")  # écran tamisé
+    s = Screen("#B84C00")  # dimmed screen
     eyes(s, 0, 12, 8, EY)
     for p in (0.12, 0.45, 0.78):
         s.text("z", q4(168 + p * 36), q4(70 - p * 56), 2 if p < 0.5 else 3, INK)
@@ -199,23 +203,23 @@ def scene_welcome():
     chevron(s, 172, EY - 4, True)
     for (x, y), r in zip(((120, 0), (16, 20), (224, 30), (96, 76), (150, 96)), (3, 1, 2, 2, 0)):
         spark(s, x, EY + y, r)
-    s.text("Salut !", 120 - 7 * 9, 176, 3, CREAM)
+    s.text("Hello!", 120 - 6 * 9, 176, 3, CREAM)
     return s
 
 
-def scene_mire():
+def scene_swatches():
     s = Screen("#000")
-    for i, c in enumerate(MIRE):
+    for i, c in enumerate(SWATCHES):
         x, y = (i % 3) * 80, (i // 3) * 80
         s.rect(x, y, 80, 80, c)
         s.text(str(i + 1), x + 6, y + 6, 3, INK)
     return s
 
 
-# ── Le boîtier, vu de face (d'après le modèle imprimé) ───────────────────────
+# ── The case, front view (after the printed model) ───────────────────────
 
 def clawd(screen, cls=""):
-    """Clawd entier : corps, bras, pattes, écran."""
+    """The whole Clawd: body, arms, legs, screen."""
     body = "#F26A12"
     side = "#C9520A"
     shade = "#DE5F0C"
@@ -237,187 +241,299 @@ def code(cmd):
     return f'<div class="cmd"><span class="prompt">$</span> {cmd}</div>'
 
 
-# ── Les pages ────────────────────────────────────────────────────────────────
+# ── Text, per language ───────────────────────────────────────────────────────
 
-def pages():
+TEXT = {
+"en": dict(
+    lang="en", title="Clawd — Getting started",
+    kicker="Getting started", tagline="The little desk buddy<br>that keeps an eye on Claude Code.",
+    foot=["USB · Bluetooth", "Linux · macOS", "Secret Santa edition 2026"],
+    hello_h="Nice to meet you.",
+    hello_lead="Claude is busy, so are you. No more flipping back to the window every two minutes to see whether "
+               "it's done or waiting for your answer: Clawd tells you at a glance.",
+    feats=[("Follows Claude live", "It types while Claude works, waves when Claude has a question, "
+            "and cheers when it's done."),
+           ("Your quota at a glance", "Ten little blocks at the bottom of the screen: your Claude usage over "
+            "the 5-hour window."),
+           ("Only listens to you", "Code pairing, encrypted messages. In the open space, nobody else can "
+            "control it."),
+           ("Wireless, if you like", "Plugged into the computer or sitting on any charger: it switches from "
+            "USB to Bluetooth on its own.")],
+    need_h="What you need",
+    need=["A <b>Linux</b> or <b>macOS</b> computer with <b>Nix</b>",
+          "<b>Claude Code</b> (desktop app or terminal, either works)",
+          "A <b>USB-C</b> cable that carries data, for the first time"],
+    states_h="What Clawd tells you.",
+    states=[("It types", "Claude is working. Go grab a coffee, it's got this.", ""),
+            ("It waves", "\"?\" bubble and a pulsing white frame: Claude is waiting for your answer. Come back!",
+             "top priority"),
+            ("It beams", "All done! The squinting eyes stay for 15&nbsp;minutes, so you have time to look."),
+            ("It watches", "Nothing going on. It blinks and glances around."),
+            ("It sleeps", "The computer is off or too far away. It dims its light and waits.")],
+    states_note="Several Claude sessions open? Clawd shows the most urgent one: a question wins over work in progress.",
+    quota_h="The quota bar.",
+    quota_lead="Claude Code limits how much you can use over a rolling 5-hour window. Clawd shows where you "
+               "stand, without opening any menu.",
+    quota_ex=[("30%", "Easy going."), ("64%", "Warming up."), ("86%", "Above 80%, the bar turns white.")],
+    zoom=["Each block = 10% of your 5-hour window", "the exact number"],
+    zoom_p="When the window ends, the bar goes back to zero on its own.",
+    how_h="How it knows",
+    how_p="During setup, Clawd offers a small plugin for Claude Code. It picks up the percentage Claude "
+          "already receives and writes it to a file on your computer. No network, no credentials, nothing else.",
+    without_h="Rather not?",
+    without_p="Decline the plugin during setup, or hide the bar whenever you like:",
+    install_h="Setup.", install_soft="Three minutes, tops.",
+    steps=[("Install the tool", "One command, with Nix:"),
+           ("Plug Clawd in and start the wizard", "USB cable to the computer (or Clawd powered on right next "
+            "to it, over Bluetooth)."),
+           ("Type the code", "Clawd shows six digits: type them in. You have two minutes; the bar at the "
+            "bottom counts down."),
+           ("Say yes (or no)", "The wizard asks permission for two things: the <b>quota plugin</b> and "
+            "<b>autostart</b> when you log in. Your call.")],
+    welcome_h="Clawd says hello.",
+    welcome_p="That's it. It now follows your Claude, and you can unplug it and put it on a charger: it "
+              "switches to Bluetooth by itself.",
+    settings_h="Your way.",
+    settings_cols=["Want to…", "Command"],
+    settings=[("See the settings", "clawd config"), ("Dim the light", "clawd config brightness 60"),
+              ("Match the color to the case", "clawd config color"),
+              ("Make it sleep sooner", "clawd config sleep 60"),
+              ("Keep \"done\" for less time", "clawd config done 5"),
+              ("Hide the quota bar", "clawd config quota off"),
+              ("Know what it shows, and why", "clawd status"),
+              ("See all its states", "clawd demo")],
+    swatch_p="<b>The right shade.</b> <code>clawd config color</code> shows nine numbered oranges. Put "
+             "Clawd next to its case and pick the one that blends in best.",
+    hm_h="Team home-manager?",
+    hm_p="The service is then managed by your config. <code>clawd setup</code> notices and only handles "
+         "pairing and the plugin.",
+    faq_h="If something's off.",
+    faq=[("Clawd doesn't move", "Run <code>clawd doctor</code>: it checks everything and tells you what to do."),
+         ("Linux refuses the USB port", "Add yourself to the <code>dialout</code> group, then log in again. "
+          "On NixOS: <code>extraGroups = [ \"dialout\" ];</code>"),
+         ("No Bluetooth", "Check that it's on: <code>bluetoothctl power on</code>. Clawd should be within a "
+          "few meters."),
+         ("No quota bar", "It appears after the first message in a <i>new</i> Claude session."),
+         ("It sleeps while I work", "The service isn't running: <code>clawd setup</code> reinstalls it, or run "
+          "<code>clawd run</code>."),
+         ("Start from scratch", "<code>clawd reset</code>, <b>over a USB cable only</b>: nobody can reset "
+          "your Clawd remotely. No need to open the case."),
+         ("Remove it all", "<code>clawd uninstall</code> removes the service, the plugin and the pairing."),
+         ("What about my data?", "Nothing leaves your computer. Clawd only receives a state (working, "
+          "waiting…) and a percentage. Never your prompts or your code.")],
+    merry="Merry Christmas!",
+    signed="Handmade with a soldering iron, a 3D printer<br>and plenty of coffee. Your Secret Santa.",
+    specs=[("Brain", "ESP32-C3"), ("Screen", "1.54\" · 240×240"), ("Link", "USB-C · Bluetooth LE"),
+           ("Security", "Code pairing · HMAC-SHA256")],
+    credits="Based on <b>clawd-mochi</b> by Yousuf Amanuel (MIT license) for the case and the original idea. "
+            "Claude and Claude Code are Anthropic products; this little guy is a personal, unofficial project.",
+),
+"fr": dict(
+    lang="fr", title="Clawd — Guide de démarrage",
+    kicker="Guide de démarrage", tagline="Le petit compagnon de bureau<br>qui garde un œil sur Claude Code.",
+    foot=["USB · Bluetooth", "Linux · macOS", "Édition Père Noël secret 2026"],
+    hello_h="Enchanté.",
+    hello_lead="Claude bosse, toi aussi. Plus besoin de revenir sur la fenêtre toutes les deux minutes pour voir "
+               "s'il a fini ou s'il attend ta réponse&nbsp;: Clawd te le dit, d'un coup d'œil.",
+    feats=[("Il suit Claude en direct", "Il tape quand Claude travaille, te fait signe quand il a une question, "
+            "se réjouit quand c'est fini."),
+           ("Ton quota en un regard", "Dix petits blocs en bas de l'écran&nbsp;: ta consommation Claude sur la "
+            "fenêtre de 5 heures."),
+           ("Il n'écoute que toi", "Appairage par code, échanges chiffrés. Dans l'open space, personne d'autre "
+            "ne peut le piloter."),
+           ("Sans fil, si tu veux", "Branché à l'ordi ou posé sur n'importe quel chargeur&nbsp;: il passe tout "
+            "seul de l'USB au Bluetooth.")],
+    need_h="Ce qu'il te faut",
+    need=["Un ordi sous <b>Linux</b> ou <b>macOS</b>, avec <b>Nix</b>",
+          "<b>Claude Code</b> (l'app de bureau ou le terminal, peu importe)",
+          "Un câble <b>USB-C</b> qui transporte les données, pour la première fois"],
+    states_h="Ce que Clawd te dit.",
+    states=[("Il tape", "Claude travaille. Va te chercher un café, il s'occupe de tout.", ""),
+            ("Il te fait signe", "Bulle « ? » et cadre blanc qui pulse&nbsp;: Claude attend ta réponse. "
+             "Reviens vite&nbsp;!", "prioritaire"),
+            ("Il est content", "C'est fini&nbsp;! Les yeux plissés restent 15&nbsp;minutes, le temps que tu passes voir."),
+            ("Il t'observe", "Rien en cours. Il cligne des yeux et regarde autour de lui."),
+            ("Il dort", "L'ordinateur est éteint ou trop loin. Il baisse sa lumière et attend.")],
+    states_note="Plusieurs sessions Claude ouvertes&nbsp;? Clawd montre la plus urgente&nbsp;: une question "
+                "l'emporte sur le travail en cours.",
+    quota_h="La barre de quota.",
+    quota_lead="Claude Code limite ce que tu peux consommer sur une fenêtre glissante de 5&nbsp;heures. Clawd te "
+               "montre où tu en es, sans ouvrir aucun menu.",
+    quota_ex=[("30&nbsp;%", "Tranquille."), ("64&nbsp;%", "Ça chauffe un peu."),
+              ("86&nbsp;%", "Au-delà de 80&nbsp;%, la barre devient blanche.")],
+    zoom=["Chaque bloc = 10&nbsp;% de ta fenêtre de 5&nbsp;h", "le chiffre exact"],
+    zoom_p="Quand la fenêtre se termine, la barre repart de zéro toute seule.",
+    how_h="Comment il le sait",
+    how_p="Pendant l'installation, Clawd te propose un petit plugin pour Claude Code. Il récupère le "
+          "pourcentage que Claude reçoit déjà, et l'écrit dans un fichier sur ton ordi. Pas de réseau, pas "
+          "d'identifiant, rien d'autre.",
+    without_h="Tu préfères sans&nbsp;?",
+    without_p="Refuse le plugin à l'installation, ou cache la barre quand tu veux&nbsp;:",
+    install_h="Installation.", install_soft="Trois minutes, chrono.",
+    steps=[("Installe l'outil", "Une seule commande, avec Nix&nbsp;:"),
+           ("Branche Clawd et lance l'assistant", "Câble USB vers l'ordi (ou Clawd allumé juste à côté, en "
+            "Bluetooth)."),
+           ("Recopie le code", "Clawd affiche six chiffres&nbsp;: tape-les. Tu as deux minutes, la barre du bas "
+            "égrène le temps."),
+           ("Dis oui (ou non)", "L'assistant te demande la permission pour deux choses&nbsp;: le <b>plugin de "
+            "quota</b>, et le <b>démarrage automatique</b> à l'ouverture de ta session. C'est toi qui choisis.")],
+    welcome_h="Clawd te dit bonjour.",
+    welcome_p="C'est tout. Il suit maintenant ton Claude, et tu peux le débrancher pour le poser sur un "
+              "chargeur&nbsp;: il passe en Bluetooth tout seul.",
+    settings_h="À ta façon.",
+    settings_cols=["Envie de…", "Commande"],
+    settings=[("Voir les réglages", "clawd config"), ("Baisser la lumière", "clawd config brightness 60"),
+              ("Accorder la couleur au boîtier", "clawd config color"),
+              ("Le faire dormir plus tôt", "clawd config sleep 60"),
+              ("Garder « fini » moins longtemps", "clawd config done 5"),
+              ("Cacher la barre de quota", "clawd config quota off"),
+              ("Savoir ce qu'il affiche, et pourquoi", "clawd status"),
+              ("Voir tous ses états défiler", "clawd demo")],
+    swatch_p="<b>La bonne nuance.</b> <code>clawd config color</code> affiche neuf oranges numérotés. Pose "
+             "Clawd à côté de son boîtier et choisis celui qui se fond le mieux.",
+    hm_h="Team home-manager&nbsp;?",
+    hm_p="Le service est alors géré par ta config. <code>clawd setup</code> s'en rend compte et ne s'occupe "
+         "plus que de l'appairage et du plugin.",
+    faq_h="Si ça coince.",
+    faq=[("Clawd ne bouge pas", "Lance <code>clawd doctor</code>&nbsp;: il vérifie tout et te dit quoi faire."),
+         ("Linux refuse le port USB", "Ajoute-toi au groupe <code>dialout</code> puis reconnecte-toi. Sur "
+          "NixOS&nbsp;: <code>extraGroups = [ \"dialout\" ];</code>"),
+         ("Pas de Bluetooth", "Vérifie qu'il est allumé&nbsp;: <code>bluetoothctl power on</code>. Clawd doit "
+          "être à quelques mètres."),
+         ("Pas de barre de quota", "Elle apparaît après le premier message dans une <i>nouvelle</i> session Claude."),
+         ("Il dort alors que je bosse", "Le service ne tourne pas&nbsp;: <code>clawd setup</code> le réinstalle, "
+          "ou lance <code>clawd run</code>."),
+         ("Repartir de zéro", "<code>clawd reset</code>, <b>par câble USB uniquement</b>&nbsp;: personne ne peut "
+          "réinitialiser ton Clawd à distance. Pas besoin d'ouvrir le boîtier."),
+         ("Tout enlever de l'ordi", "<code>clawd uninstall</code> retire le service, le plugin et l'appairage."),
+         ("Et mes données&nbsp;?", "Rien ne quitte ton ordinateur. Clawd ne reçoit qu'un état (travaille, "
+          "attend…) et un pourcentage. Jamais tes prompts ni ton code.")],
+    merry="Joyeux Noël&nbsp;!",
+    signed="Fait main, avec un fer à souder, une imprimante 3D<br>et pas mal de café. Ton Père Noël secret.",
+    specs=[("Cerveau", "ESP32-C3"), ("Écran", "1,54\" · 240×240"), ("Liaison", "USB-C · Bluetooth LE"),
+           ("Sécurité", "Appairage par code · HMAC-SHA256")],
+    credits="D'après <b>clawd-mochi</b> de Yousuf Amanuel (licence MIT) pour le boîtier et l'idée d'origine. "
+            "Claude et Claude Code sont des produits d'Anthropic&nbsp;; ce petit bonhomme est un projet perso, "
+            "non officiel.",
+),
+}
+
+
+# ── The pages ────────────────────────────────────────────────────────────────
+
+def pages(T):
     p = []
 
-    # 1. Couverture
+    # 1. Cover
+    foot = "".join(f"<span>{x}</span>" for x in T["foot"])
     p.append(f'''
 <section class="page cover">
-  <div class="cover-top">
-    <div class="kicker">Guide de démarrage</div>
-  </div>
+  <div class="cover-top"><div class="kicker">{T["kicker"]}</div></div>
   <div class="hero">{clawd(scene_idle(42))}</div>
   <h1>Clawd</h1>
-  <p class="tagline">Le petit compagnon de bureau<br>qui garde un œil sur Claude Code.</p>
-  <div class="cover-foot"><span>USB · Bluetooth</span><span>Linux · macOS</span><span>Édition Père Noël secret 2026</span></div>
+  <p class="tagline">{T["tagline"]}</p>
+  <div class="cover-foot">{foot}</div>
 </section>''')
 
-    # 2. Bonjour
+    # 2. Hello
+    icons = [scene_working(), scene_idle(64), scene_pairing(), scene_sleep()]
+    feats = "".join(f'<div class="feat"><div class="ico">{ic.svg("mini")}</div><h3>{h}</h3><p>{t}</p></div>'
+                    for ic, (h, t) in zip(icons, T["feats"]))
+    need = "".join(f"<li>{x}</li>" for x in T["need"])
     p.append(f'''
 <section class="page">
   <div class="num">01</div>
-  <h2>Enchanté.</h2>
-  <p class="lead">Claude bosse, toi aussi. Plus besoin de revenir sur la fenêtre toutes les deux minutes
-  pour voir s'il a fini ou s'il attend ta réponse&nbsp;: Clawd te le dit, d'un coup d'œil.</p>
-  <div class="features">
-    <div class="feat"><div class="ico">{scene_working().svg("mini")}</div>
-      <h3>Il suit Claude en direct</h3><p>Il tape quand Claude travaille, te fait signe quand il a une question,
-      se réjouit quand c'est fini.</p></div>
-    <div class="feat"><div class="ico">{scene_idle(64).svg("mini")}</div>
-      <h3>Ton quota en un regard</h3><p>Dix petits blocs en bas de l'écran&nbsp;: ta consommation Claude
-      sur la fenêtre de 5 heures.</p></div>
-    <div class="feat"><div class="ico">{scene_pairing().svg("mini")}</div>
-      <h3>Il n'écoute que toi</h3><p>Appairage par code, échanges chiffrés. Dans l'open space,
-      personne d'autre ne peut le piloter.</p></div>
-    <div class="feat"><div class="ico">{scene_sleep().svg("mini")}</div>
-      <h3>Sans fil, si tu veux</h3><p>Branché à l'ordi ou posé sur n'importe quel chargeur&nbsp;: il passe
-      tout seul de l'USB au Bluetooth.</p></div>
-  </div>
-  <div class="need">
-    <h4>Ce qu'il te faut</h4>
-    <ul>
-      <li>Un ordi sous <b>Linux</b> ou <b>macOS</b>, avec <b>Nix</b></li>
-      <li><b>Claude Code</b> (l'app de bureau ou le terminal, peu importe)</li>
-      <li>Un câble <b>USB-C</b> qui transporte les données, pour la première fois</li>
-    </ul>
-  </div>
+  <h2>{T["hello_h"]}</h2>
+  <p class="lead">{T["hello_lead"]}</p>
+  <div class="features">{feats}</div>
+  <div class="need"><h4>{T["need_h"]}</h4><ul>{need}</ul></div>
 </section>''')
 
-    # 3. Les états
-    def state(screen, title, txt, tag=""):
-        return f'''<div class="state"><div class="frame">{screen.svg()}</div>
-      <div><h3>{title}{f' <span class="tag">{tag}</span>' if tag else ''}</h3><p>{txt}</p></div></div>'''
-
+    # 3. States
+    screens = [scene_working(), scene_waiting(), scene_done(), scene_idle(), scene_sleep()]
+    rows = ""
+    for sc, st in zip(screens, T["states"]):
+        h, t = st[0], st[1]
+        tag = st[2] if len(st) > 2 else ""
+        rows += (f'<div class="state"><div class="frame">{sc.svg()}</div><div><h3>{h}'
+                 f'{f" <span class=tag>{tag}</span>" if tag else ""}</h3><p>{t}</p></div></div>')
     p.append(f'''
 <section class="page">
   <div class="num">02</div>
-  <h2>Ce que Clawd te dit.</h2>
-  <div class="states">
-    {state(scene_working(), "Il tape", "Claude travaille. Va te chercher un café, il s'occupe de tout.")}
-    {state(scene_waiting(), "Il te fait signe", "Bulle « ? » et cadre blanc qui pulse&nbsp;: Claude attend ta réponse. Reviens vite&nbsp;!", "prioritaire")}
-    {state(scene_done(), "Il est content", "C'est fini&nbsp;! Les yeux plissés restent 15&nbsp;minutes, le temps que tu passes voir.")}
-    {state(scene_idle(), "Il t'observe", "Rien en cours. Il cligne des yeux et regarde autour de lui.")}
-    {state(scene_sleep(), "Il dort", "L'ordinateur est éteint ou trop loin. Il baisse sa lumière et attend.")}
-  </div>
-  <p class="note">Plusieurs sessions Claude ouvertes&nbsp;? Clawd montre la plus urgente&nbsp;:
-  une question l'emporte sur le travail en cours.</p>
+  <h2>{T["states_h"]}</h2>
+  <div class="states">{rows}</div>
+  <p class="note">{T["states_note"]}</p>
 </section>''')
 
-    # 4. Le quota
+    # 4. Quota
+    ex = "".join(f'<div class="qd"><div class="frame">{sc.svg()}</div><p><b>{a}</b><br>{b}</p></div>'
+                 for sc, (a, b) in zip([scene_idle(30), scene_working(64), scene_idle(86)], T["quota_ex"]))
     p.append(f'''
 <section class="page">
   <div class="num">03</div>
-  <h2>La barre de quota.</h2>
-  <p class="lead">Claude Code limite ce que tu peux consommer sur une fenêtre glissante de 5&nbsp;heures.
-  Clawd te montre où tu en es, sans ouvrir aucun menu.</p>
-  <div class="quota-demo">
-    <div class="qd"><div class="frame">{scene_idle(30).svg()}</div><p><b>30&nbsp;%</b><br>Tranquille.</p></div>
-    <div class="qd"><div class="frame">{scene_working(64).svg()}</div><p><b>64&nbsp;%</b><br>Ça chauffe un peu.</p></div>
-    <div class="qd"><div class="frame">{scene_idle(86).svg()}</div><p><b>86&nbsp;%</b><br>Au-delà de 80&nbsp;%, la barre devient blanche.</p></div>
-  </div>
+  <h2>{T["quota_h"]}</h2>
+  <p class="lead">{T["quota_lead"]}</p>
+  <div class="quota-demo">{ex}</div>
   <div class="zoom">{quota_zoom()}
-    <div class="zoom-labels"><span>Chaque bloc = 10&nbsp;% de ta fenêtre de 5&nbsp;h</span><span>le chiffre exact</span></div>
-    <p>Quand la fenêtre se termine, la barre repart de zéro toute seule.</p></div>
+    <div class="zoom-labels"><span>{T["zoom"][0]}</span><span>{T["zoom"][1]}</span></div>
+    <p>{T["zoom_p"]}</p></div>
   <div class="split">
-    <div><h3>Comment il le sait</h3><p>Pendant l'installation, Clawd te propose un petit plugin pour Claude Code.
-    Il récupère le pourcentage que Claude reçoit déjà, et l'écrit dans un fichier sur ton ordi.
-    Pas de réseau, pas d'identifiant, rien d'autre.</p></div>
-    <div><h3>Tu préfères sans&nbsp;?</h3><p>Refuse le plugin à l'installation, ou cache la barre quand tu veux&nbsp;:</p>
-    {code("clawd config quota off")}</div>
+    <div><h3>{T["how_h"]}</h3><p>{T["how_p"]}</p></div>
+    <div><h3>{T["without_h"]}</h3><p>{T["without_p"]}</p>{code("clawd config quota off")}</div>
   </div>
 </section>''')
 
-    # 5. Installation
+    # 5. Setup
+    s1, s2, s3, s4 = T["steps"]
     p.append(f'''
 <section class="page">
   <div class="num">04</div>
-  <h2>Installation.<br><span class="soft">Trois minutes, chrono.</span></h2>
+  <h2>{T["install_h"]}<br><span class="soft">{T["install_soft"]}</span></h2>
   <ol class="steps">
-    <li><div class="step-n">1</div><div><h3>Installe l'outil</h3>
-      <p>Une seule commande, avec Nix&nbsp;:</p>{code(f"nix profile add {REPO}#clawd")}</div></li>
-    <li><div class="step-n">2</div><div><h3>Branche Clawd et lance l'assistant</h3>
-      <p>Câble USB vers l'ordi (ou Clawd allumé juste à côté, en Bluetooth).</p>{code("clawd setup")}</div></li>
-    <li class="with-screen"><div class="step-n">3</div><div><h3>Recopie le code</h3>
-      <p>Clawd affiche six chiffres&nbsp;: tape-les. Tu as deux minutes, la barre du bas égrène le temps.</p></div>
+    <li><div class="step-n">1</div><div><h3>{s1[0]}</h3><p>{s1[1]}</p>{code(f"nix profile add {REPO}#clawd")}</div></li>
+    <li><div class="step-n">2</div><div><h3>{s2[0]}</h3><p>{s2[1]}</p>{code("clawd setup")}</div></li>
+    <li class="with-screen"><div class="step-n">3</div><div><h3>{s3[0]}</h3><p>{s3[1]}</p></div>
       <div class="frame small">{scene_pairing().svg()}</div></li>
-    <li><div class="step-n">4</div><div><h3>Dis oui (ou non)</h3>
-      <p>L'assistant te demande la permission pour deux choses&nbsp;: le <b>plugin de quota</b>,
-      et le <b>démarrage automatique</b> à l'ouverture de ta session. C'est toi qui choisis.</p></div></li>
+    <li><div class="step-n">4</div><div><h3>{s4[0]}</h3><p>{s4[1]}</p></div></li>
   </ol>
   <div class="done-row"><div class="frame small">{scene_welcome().svg()}</div>
-    <p><b>Clawd te dit bonjour.</b><br>C'est tout. Il suit maintenant ton Claude, et tu peux le débrancher
-    pour le poser sur un chargeur&nbsp;: il passe en Bluetooth tout seul.</p></div>
+    <p><b>{T["welcome_h"]}</b><br>{T["welcome_p"]}</p></div>
 </section>''')
 
-    # 6. Home-manager + réglages
+    # 6. Settings + home-manager
+    rows = "".join(f"<tr><td>{a}</td><td><code>{b}</code></td></tr>" for a, b in T["settings"])
     p.append(f'''
 <section class="page">
   <div class="num">05</div>
-  <h2>À ta façon.</h2>
-  <table class="settings">
-    <tr><th>Envie de…</th><th>Commande</th></tr>
-    <tr><td>Voir les réglages</td><td><code>clawd config</code></td></tr>
-    <tr><td>Baisser la lumière</td><td><code>clawd config luminosite 60</code></td></tr>
-    <tr><td>Accorder la couleur au boîtier</td><td><code>clawd config couleur</code></td></tr>
-    <tr><td>Le faire dormir plus tôt</td><td><code>clawd config sommeil 60</code></td></tr>
-    <tr><td>Garder « fini » moins longtemps</td><td><code>clawd config fini 5</code></td></tr>
-    <tr><td>Cacher la barre de quota</td><td><code>clawd config quota off</code></td></tr>
-    <tr><td>Savoir ce qu'il affiche, et pourquoi</td><td><code>clawd status</code></td></tr>
-    <tr><td>Voir tous ses états défiler</td><td><code>clawd demo</code></td></tr>
-  </table>
+  <h2>{T["settings_h"]}</h2>
+  <table class="settings"><tr><th>{T["settings_cols"][0]}</th><th>{T["settings_cols"][1]}</th></tr>{rows}</table>
   <div class="split">
-    <div class="mire-box"><div class="frame small">{scene_mire().svg()}</div>
-      <p><b>La bonne nuance.</b> <code>clawd config couleur</code> affiche neuf oranges numérotés.
-      Pose Clawd à côté de son boîtier et choisis celui qui se fond le mieux.</p></div>
-    <div class="nixbox"><h3>Team home-manager&nbsp;?</h3>
+    <div class="mire-box"><div class="frame small">{scene_swatches().svg()}</div><p>{T["swatch_p"]}</p></div>
+    <div class="nixbox"><h3>{T["hm_h"]}</h3>
       <pre>imports = [ clawd.homeManagerModules.default ];
 services.clawd.enable = true;</pre>
-      <p>Le service est alors géré par ta config. <code>clawd setup</code> s'en rend compte
-      et ne s'occupe plus que de l'appairage et du plugin.</p></div>
+      <p>{T["hm_p"]}</p></div>
   </div>
 </section>''')
 
-    # 7. Dépannage
-    faq = [
-        ("Clawd ne bouge pas", "Lance <code>clawd doctor</code>&nbsp;: il vérifie tout et te dit quoi faire."),
-        ("Linux refuse le port USB", "Ajoute-toi au groupe <code>dialout</code> puis reconnecte-toi. "
-         "Sur NixOS&nbsp;: <code>extraGroups = [ \"dialout\" ];</code>"),
-        ("Pas de Bluetooth", "Vérifie qu'il est allumé&nbsp;: <code>bluetoothctl power on</code>. "
-         "Clawd doit être à quelques mètres."),
-        ("Pas de barre de quota", "Elle apparaît après le premier message dans une <i>nouvelle</i> session Claude."),
-        ("Il dort alors que je bosse", "Le service ne tourne pas&nbsp;: <code>clawd setup</code> le réinstalle, "
-         "ou lance <code>clawd run</code>."),
-        ("Repartir de zéro", "<code>clawd reset</code>, <b>par câble USB uniquement</b>&nbsp;: personne ne peut "
-         "réinitialiser ton Clawd à distance. Pas besoin d'ouvrir le boîtier."),
-        ("Tout enlever de l'ordi", "<code>clawd uninstall</code> retire le service, le plugin et l'appairage."),
-        ("Et mes données&nbsp;?", "Rien ne quitte ton ordinateur. Clawd ne reçoit qu'un état "
-         "(travaille, attend…) et un pourcentage. Jamais tes prompts ni ton code."),
-    ]
-    items = "".join(f'<div class="faq"><h3>{q}</h3><p>{a}</p></div>' for q, a in faq)
+    # 7. Troubleshooting
+    items = "".join(f'<div class="faq"><h3>{q}</h3><p>{a}</p></div>' for q, a in T["faq"])
     p.append(f'''
 <section class="page">
   <div class="num">06</div>
-  <h2>Si ça coince.</h2>
+  <h2>{T["faq_h"]}</h2>
   <div class="faqs">{items}</div>
 </section>''')
 
-    # 8. Dos
+    # 8. Back cover
+    specs = "".join(f"<div><b>{a}</b>{b}</div>" for a, b in T["specs"])
     p.append(f'''
 <section class="page back">
   <div class="hero small">{clawd(scene_done(42))}</div>
-  <p class="merry">Joyeux Noël&nbsp;!</p>
-  <p class="signed">Fait main, avec un fer à souder, une imprimante 3D<br>et pas mal de café.
-  Ton Père Noël secret.</p>
-  <div class="specs">
-    <div><b>Cerveau</b>ESP32-C3</div>
-    <div><b>Écran</b>1,54" · 240×240</div>
-    <div><b>Liaison</b>USB-C · Bluetooth LE</div>
-    <div><b>Sécurité</b>Appairage par code · HMAC-SHA256</div>
-  </div>
-  <p class="credits">D'après <b>clawd-mochi</b> de Yousuf Amanuel (licence MIT) pour le boîtier et l'idée d'origine.
-  Claude et Claude Code sont des produits d'Anthropic&nbsp;; ce petit bonhomme est un projet perso, non officiel.</p>
+  <p class="merry">{T["merry"]}</p>
+  <p class="signed">{T["signed"]}</p>
+  <div class="specs">{specs}</div>
+  <p class="credits">{T["credits"]}</p>
 </section>''')
     return "\n".join(p)
 
@@ -451,7 +567,7 @@ pre { background: #1E1611; color: #FBF7F1; font-size: 7.6pt; padding: 3mm 4mm; b
 .frame.small { width: 27mm; height: 27mm; padding: 1.8mm; }
 .clawd { display: block; width: 100%; height: auto; }
 
-/* Couverture */
+/* Cover */
 .cover { background: #FF6A00; color: #1E1611; padding: 14mm 13mm; }
 .cover .kicker { font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: 2.5pt; }
 .cover .hero { width: 98mm; margin: 14mm auto 8mm; filter: drop-shadow(0 4mm 0 rgba(90,40,16,.25)); }
@@ -465,7 +581,7 @@ pre { background: #1E1611; color: #FBF7F1; font-size: 7.6pt; padding: 3mm 4mm; b
 .cover .clawd [fill="#C9520A"] { fill: #B54200; }
 .cover .clawd [fill="#DE5F0C"] { fill: #C94A00; }
 
-/* Bonjour */
+/* Hello */
 .features { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm 6mm; margin-bottom: 9mm; }
 .feat .ico { width: 17mm; height: 17mm; background: #1E1611; padding: 1mm; border-radius: 1.5mm; margin-bottom: 2.5mm; }
 .feat p { color: #5A4A3E; font-size: 9pt; }
@@ -474,7 +590,7 @@ pre { background: #1E1611; color: #FBF7F1; font-size: 7.6pt; padding: 3mm 4mm; b
 .need li { padding-left: 5mm; position: relative; margin: 1mm 0; }
 .need li::before { content: ""; position: absolute; left: 0; top: 1.6mm; width: 2mm; height: 2mm; background: #FF6A00; }
 
-/* États */
+/* States */
 .states { display: flex; flex-direction: column; gap: 4.5mm; }
 .state { display: flex; gap: 5mm; align-items: center; }
 .state .frame { width: 28mm; height: 28mm; padding: 1.8mm; }
@@ -510,7 +626,7 @@ pre { background: #1E1611; color: #FBF7F1; font-size: 7.6pt; padding: 3mm 4mm; b
             border-radius: 3mm; padding: 3.5mm; }
 .done-row p { font-size: 8.6pt; color: #5A4A3E; }
 
-/* Réglages */
+/* Settings */
 .settings { width: 100%; border-collapse: collapse; margin-bottom: 7mm; }
 .settings th { text-align: left; font-size: 7pt; text-transform: uppercase; letter-spacing: 1pt; color: #FF6A00;
                padding-bottom: 2mm; border-bottom: 1.2pt solid #1E1611; }
@@ -524,7 +640,7 @@ pre { background: #1E1611; color: #FBF7F1; font-size: 7.6pt; padding: 3mm 4mm; b
 .faq p { color: #5A4A3E; font-size: 9pt; }
 .faq h3 { font-size: 11pt; }
 
-/* Dos */
+/* Back cover */
 .back { background: #1E1611; color: #FBF7F1; text-align: center; }
 .back .hero { width: 70mm; margin: 6mm auto 7mm; }
 .merry { font-weight: 800; font-size: 34pt; letter-spacing: -1pt; color: #FF6A00; }
@@ -536,21 +652,26 @@ pre { background: #1E1611; color: #FBF7F1; font-size: 7.6pt; padding: 3mm 4mm; b
 """
 
 
-def build():
+def render(lang, out_pdf):
+    T = TEXT[lang]
     html = f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Clawd — Guide de démarrage</title>
+<html lang="{T['lang']}"><head><meta charset="utf-8"><title>{T['title']}</title>
 <style>{CSS}</style></head><body>
-{pages()}
+{pages(T)}
 </body></html>"""
-    out_html = HERE / "guide.html"
+    out_html = HERE / f"{out_pdf.stem}.html"
     out_html.write_text(html)
     chrome = shutil.which("chromium") or shutil.which("google-chrome") or \
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    out_pdf = HERE / "clawd-guide.pdf"
     subprocess.run([chrome, "--headless", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={out_pdf}", out_html.as_uri()],
                    check=True, capture_output=True)
     print(out_pdf)
+
+
+def build():
+    render("en", HERE / "clawd-guide.pdf")
+    render("fr", HERE / "clawd-guide-fr.pdf")
 
 
 if __name__ == "__main__":

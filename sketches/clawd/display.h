@@ -1,25 +1,25 @@
-// Écran : initialisation, image en mémoire, rétroéclairage et couleurs.
+// Screen: setup, in-memory frame, backlight and colors.
 #pragma once
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
 
 extern Adafruit_ST7789 tft;
-extern GFXcanvas16* fb;   // image 240×240 dessinée en mémoire puis envoyée d'un coup
+extern GFXcanvas16* fb;   // 240x240 frame drawn in memory, then sent in one go
 
 struct Palette {
-  uint16_t bg;     // orange du fond, réglable pour coller au PLA
-  uint16_t ink;    // yeux
-  uint16_t cream;  // bulles, texte clair
-  uint16_t deep;   // touches du clavier
-  uint16_t off;    // blocs de quota vides
-  uint16_t on;     // blocs de quota pleins
-  uint16_t hot;    // touches enfoncées, étincelles, alerte quota
-  uint16_t white;  // cadre « il t'attend »
+  uint16_t bg;     // background orange, adjustable to match the PLA
+  uint16_t ink;    // eyes
+  uint16_t cream;  // bubbles, light text
+  uint16_t deep;   // keyboard keys
+  uint16_t off;    // empty quota blocks
+  uint16_t on;     // filled quota blocks
+  uint16_t hot;    // pressed keys, sparkles, quota alert
+  uint16_t white;  // "waiting for you" frame
 };
 extern Palette pal;
 
 uint16_t rgb565(uint32_t rgb);
 void displayBegin();
 void displayPush();
-void paletteRefresh();  // après un changement de cfg.bg
-void applyLight();      // tient compte du sommeil
+void paletteRefresh();  // after cfg.bg changes
+void applyLight();      // accounts for sleep

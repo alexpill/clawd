@@ -1,28 +1,30 @@
 # Clawd desk buddy
 
-Un petit Clawd orange (ESP32-C3 Super Mini + écran ST7789 1,54") qui montre ce que fait Claude Code :
-il tape quand Claude travaille, il attend ta réponse, il est content quand c'est fini, il dort quand
-l'ordinateur est loin. En bas, le quota Claude sur 5 h.
+A little orange Clawd (ESP32-C3 Super Mini + 1.54" ST7789 screen) that shows what Claude Code is doing:
+it types while Claude works, waves when Claude needs your answer, beams when it's done, and sleeps when
+the computer is away. At the bottom, your Claude 5-hour quota.
 
-## Installer l'outil `clawd`
+<p align="center"><a href="docs/guide/clawd-guide.pdf">📖 Illustrated getting-started guide (PDF)</a></p>
 
-Avec Nix (Linux ou macOS) :
+## Install the `clawd` tool
+
+With Nix (Linux or macOS):
 
 ```sh
-nix profile add github:alexpill/clawd#clawd     # ou: nix profile install …
+nix profile add github:alexpill/clawd#clawd     # or: nix profile install …
 clawd setup
 ```
 
-`clawd setup` guide tout, pas à pas :
+`clawd setup` walks you through everything:
 
-1. **Appairage** : Clawd branché en USB ou allumé à côté (Bluetooth). Il affiche un code à 6 chiffres,
-   tu le tapes. Sans appairage, Clawd ne répond à personne.
-2. **Quota** : propose d'installer un petit plugin Claude Code qui écrit le quota 5 h dans
-   `~/.claude/clawd/quota.json`. Pas de réseau, pas d'identifiant. Tu peux refuser.
-3. **Démarrage automatique** : propose un service (systemd utilisateur sous Linux, LaunchAgent sous
-   macOS). Tu peux refuser et lancer `clawd run` toi-même.
+1. **Pairing**: Clawd plugged in over USB or powered on nearby (Bluetooth). It shows a 6-digit code,
+   you type it. Without pairing, Clawd answers nobody.
+2. **Quota**: offers to install a small Claude Code plugin that writes the 5-hour quota to
+   `~/.claude/clawd/quota.json`. No network, no credentials. You can say no.
+3. **Autostart**: offers a service (systemd user unit on Linux, LaunchAgent on macOS). You can say no
+   and run `clawd run` yourself.
 
-### Avec home-manager
+### With home-manager
 
 ```nix
 {
@@ -33,58 +35,71 @@ clawd setup
 }
 ```
 
-Le service est alors géré par ta config ; `clawd setup` le voit et ne fait plus que l'appairage et le plugin.
+The service is then managed by your config; `clawd setup` notices and only handles pairing and the plugin.
 
-## Commandes
+## Commands
 
-| Commande | Rôle |
+| Command | What it does |
 |---|---|
-| `clawd setup` | installation et appairage, pas à pas |
-| `clawd status` | sessions Claude, quota, ce que Clawd affiche |
-| `clawd config` | voir les réglages |
-| `clawd config luminosite 60` | luminosité en % |
-| `clawd config couleur` | choisir l'orange qui va avec le boîtier (mire à l'écran) |
-| `clawd config sommeil 90` | secondes sans ordinateur avant de dormir |
-| `clawd config fini 15` | minutes d'affichage de « fini » |
-| `clawd config quota off` | cacher la barre de quota |
-| `clawd demo` | fait défiler les états pendant une minute |
-| `clawd doctor` | diagnostic, avec des pistes |
-| `clawd reset` | réinitialisation d'usine, **par câble USB seulement** |
-| `clawd uninstall` | retire service, plugin et appairage de cet ordinateur |
+| `clawd setup` | step-by-step setup and pairing |
+| `clawd status` | Claude sessions, quota, what Clawd shows |
+| `clawd config` | show the settings |
+| `clawd config brightness 60` | brightness in % |
+| `clawd config color` | pick the orange that matches the case (swatches on screen) |
+| `clawd config sleep 90` | seconds without a computer before sleeping |
+| `clawd config done 15` | minutes `done` stays on screen |
+| `clawd config quota off` | hide the quota bar |
+| `clawd demo` | cycle through the states for a minute |
+| `clawd doctor` | diagnostics, with hints |
+| `clawd reset` | factory reset, **over USB only** |
+| `clawd uninstall` | remove service, plugin and pairing from this computer |
 
-`clawd run` est le service lui-même. Un seul programme parle à Clawd ; les autres commandes passent par lui.
+`clawd run` is the service itself. Only one program talks to Clawd; the other commands go through it.
 
-## Linux : accès au port USB
+## How it works
 
-- Ubuntu/Kubuntu : `sudo usermod -aG dialout $USER`, puis déconnexion/reconnexion.
-- NixOS : `users.users.<toi>.extraGroups = [ "dialout" ];`
+- **State** comes from Claude Code's own session registry (`~/.claude/sessions/`, the same data as
+  `claude agents --json`): no hooks to configure. Several sessions? The most urgent wins: waiting, then working.
+- **Quota** comes from the optional Claude Code plugin, which saves the `rateLimits` Claude Code already
+  receives.
+- **Link**: USB serial or Bluetooth LE, same line protocol. The service prefers USB and falls back to
+  Bluetooth on its own.
+- **Security**: code pairing shown on the screen, a per-computer secret key, an HMAC-SHA256 challenge on
+  every connection, an encrypted BLE link. A factory reset is only accepted over USB, so nobody can reset
+  it from across the open space.
 
-Le Bluetooth passe par BlueZ : il doit être activé (`bluetoothctl power on`).
+## Linux: USB port access
 
-## Développement (firmware)
+- Ubuntu/Kubuntu: `sudo usermod -aG dialout $USER`, then log out and back in.
+- NixOS: `users.users.<you>.extraGroups = [ "dialout" ];`
+
+Bluetooth goes through BlueZ and must be on (`bluetoothctl power on`).
+
+## Development (firmware)
 
 ```sh
-nix develop          # shell avec arduino-cli, Python et la commande clawd du dépôt
-clawd-setup          # 1re fois : core esp32 + bibliothèques (dans ./.arduino)
-clawd-flash clawd    # compile et téléverse sketches/clawd
-clawd-monitor        # moniteur série à 115200 bauds
+nix develop          # shell with arduino-cli, Python and the repo's clawd command
+clawd-setup          # first time: esp32 core + libraries (into ./.arduino)
+clawd-flash          # build and upload sketches/clawd
+clawd-monitor        # serial monitor at 115200 baud
 ```
 
-Dans ce shell, `clawd` lance le code de `bridge/` tel quel. Le port est détecté tout seul ; sinon
-`PORT=/dev/ttyACM0 clawd-flash clawd`. Tout (core, toolchain, bibliothèques) va dans `./.arduino`.
+In this shell, `clawd` runs the code in `bridge/` as is. The port is detected automatically; otherwise
+`PORT=/dev/ttyACM0 clawd-flash`. Everything (core, toolchain, libraries) goes into `./.arduino`.
 
-Si le téléversement échoue : maintiens BOOT, appuie puis relâche RESET, relâche BOOT, relance.
+If the upload fails: hold BOOT, press and release RESET, release BOOT, try again.
 
-Protocole (USB et Bluetooth, une commande par ligne) : `hello`, `pair start`, `pair <code> <nom>`,
-`auth <id> <hmac>`, puis `state idle|working|waiting|done|sleep`, `quota <0-100|off>`, `set`, `get`,
-`mire`, `welcome`, `demo`, `hosts`, `forget <id>`, `info`. `reset` n'est accepté qu'en USB.
+Protocol (USB and Bluetooth, one command per line): `hello`, `pair start`, `pair <code> <name>`,
+`auth <id> <hmac>`, then `state idle|working|waiting|done|sleep`, `quota <0-100|off>`, `set`, `get`,
+`swatch`, `welcome`, `demo`, `hosts`, `forget <id>`, `info`. `reset` is only accepted over USB.
+See [sketches/clawd/protocol.h](sketches/clawd/protocol.h).
 
-## Crédits
+## Credits
 
-Le boîtier, le logo (`sketches/clawd/logo.h`) et le firmware d'origine (`sketches/clawd_mochi/`) viennent de
-[clawd-mochi](https://github.com/yousifamanuel/clawd-mochi) de Yousuf Amanuel, sous licence MIT
-(voir [LICENSE-clawd-mochi](LICENSE-clawd-mochi)). Claude et Claude Code sont des produits d'Anthropic ;
-ce projet est perso et non officiel.
+The case, the logo (`sketches/clawd/logo.h`) and the original firmware (`sketches/clawd_mochi/`) come from
+[clawd-mochi](https://github.com/yousifamanuel/clawd-mochi) by Yousuf Amanuel, under the MIT license
+(see [LICENSE-clawd-mochi](LICENSE-clawd-mochi)). Claude and Claude Code are Anthropic products;
+this is a personal, unofficial project.
 
-Le guide de démarrage illustré est dans [docs/guide/clawd-guide.pdf](docs/guide/clawd-guide.pdf)
-(`python3 docs/guide/make_guide.py` pour le régénérer).
+The getting-started guide is generated by `python3 docs/guide/make_guide.py`
+([English](docs/guide/clawd-guide.pdf), [français](docs/guide/clawd-guide-fr.pdf)).

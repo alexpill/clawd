@@ -1,6 +1,6 @@
-// Écrit le quota Claude sur 5 h dans ~/.claude/clawd/quota.json, que le
-// service `clawd run` lit pour l'afficher sur Clawd. Rien d'autre : pas de
-// réseau, pas d'identifiant, juste les chiffres que Claude Code reçoit déjà.
+// Writes the Claude 5-hour quota to ~/.claude/clawd/quota.json, which the
+// `clawd run` service reads to show it on Clawd. Nothing else: no network,
+// no credentials, just the numbers Claude Code already receives.
 import type { Register, SessionRateLimit } from 'claude-code'
 
 function fiveHour(limits: SessionRateLimit[]): string | undefined {
@@ -25,7 +25,7 @@ export const register: Register = on => {
       const home = await $.env.get('HOME')
       if (data && home) await $.fs.write(`${home}/.claude/clawd/quota.json`, data)
     } catch {
-      // pas encore de chiffres : le prochain session.measure s'en chargera
+      // no numbers yet: the next session.measure will take care of it
     }
     return result
   })

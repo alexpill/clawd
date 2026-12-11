@@ -1,9 +1,9 @@
-// Dessin des états de Clawd (style « Pixel pur », travail = « Tape »).
+// Drawing Clawd's states ("pure pixel" style, working = "typing").
 #pragma once
 #include <Arduino.h>
 
-void bootSplash();          // logo au démarrage, directement à l'écran
-void render(uint32_t now);  // dessine l'image courante dans fb
+void bootSplash();          // boot logo, drawn straight to the screen
+void render(uint32_t now);  // draws the current frame into fb
 
-// Mire de couleurs pour régler l'orange du fond sur celui du PLA.
-extern const uint32_t MIRE[9];
+// Color swatches to match the background orange to the PLA.
+extern const uint32_t SWATCHES[9];

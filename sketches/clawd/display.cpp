@@ -35,7 +35,7 @@ void paletteRefresh() {
 void applyLight() {
   uint8_t pct = cfg.light;
   if (model.mood == Mood::Sleep && !model.demo) pct = max<uint8_t>(3, pct / 6);
-  // courbe quadratique : l'œil perçoit mieux les faibles niveaux
+  // quadratic curve: the eye resolves low levels better
   int duty = pct == 0 ? 0 : max(1, (int)(pct * pct * 255 / 10000));
   if (duty == lastDuty) return;
   lastDuty = duty;
@@ -54,7 +54,7 @@ void displayBegin() {
   tft.fillScreen(pal.bg);
 
   fb = new GFXcanvas16(SCREEN, SCREEN);
-  if (!fb || !fb->getBuffer()) Serial.println("err pas assez de memoire pour l'image");
+  if (!fb || !fb->getBuffer()) Serial.println("err not enough memory for the frame");
   applyLight();
 }
 

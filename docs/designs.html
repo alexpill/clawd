@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Têtes de Clawd</title>
+<title>Clawd faces</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: atelier de jouet, complice, concret ; on choisit une tête pour un cadeau
-   IDEA: la planche de design d'un petit jouet imprimé en 3D, posé sur le bureau
-   PICTURE: le boîtier Clawd orange de face, écran vivant qui joue les états en vrai pixel
-   COLOUR+TYPE: orange PLA dominant, nuit chaude en soutien, crème en accent ; Silkscreen + Inter
-   LAYOUT: boîtier + commandes côte à côte, planche des 5 états, trois fiches et la reco */
+/* VOICE: toy workshop, friendly, concrete; picking a face for a gift
+   IDEA: the design board of a small 3D-printed toy sitting on a desk
+   PICTURE: the orange Clawd case from the front, a live screen playing the states in real pixels
+   COLOUR+TYPE: PLA orange dominant, warm night as support, cream as accent; Silkscreen + Inter
+   LAYOUT: case + controls side by side, strip of the 5 states, three cards and the pick */
 :root{color-scheme:light dark;--bg:light-dark(#f3ede4,#16120f);--ink:light-dark(#1b1511,#f1e9de);--mute:light-dark(#6f6457,#a99b8a);--card:light-dark(#fffaf3,#211b16);--line:light-dark(#e0d5c6,#3a3029);--pla:#e9772e;--pla2:#c9601f;--acc:#e9772e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -70,8 +70,8 @@ input[type=range]{flex:1;accent-color:var(--pla);min-height:44px}
 <body>
 
 <section class="band"><div class="wrap">
-  <h1>Trois têtes pour Clawd</h1>
-  <p class="lede">Le boîtier imprimé en orange, l'écran 240×240 dedans, et trois styles pour dire à ton collègue ce que fait son Claude. Tout est dessiné comme sur le vrai écran : vrais pixels, mouvements par crans de 4 px pour rester raccord avec le boîtier en blocs.</p>
+  <h1>Three faces for Clawd</h1>
+  <p class="lede">The case printed in orange, the 240×240 screen inside, and three styles to tell its owner what their Claude is doing. Everything is drawn as on the real screen: real pixels, movement in 4 px steps to match the blocky case.</p>
   <div class="stage">
     <div class="desk"><div class="case">
       <svg viewBox="0 0 400 350" aria-hidden="true">
@@ -85,60 +85,60 @@ input[type=range]{flex:1;accent-color:var(--pla);min-height:44px}
         <rect x="74" y="274" width="252" height="8" fill="#c9601f"/>
         <rect x="112" y="72" width="176" height="176" rx="4" fill="#0d0b0a"/>
       </svg>
-      <canvas id="big" width="240" height="240" role="img" aria-label="Écran de Clawd animé"></canvas>
+      <canvas id="big" width="240" height="240" role="img" aria-label="Animated Clawd screen"></canvas>
     </div></div>
     <div class="ctl">
       <div><div class="lab">Style</div><div class="seg" id="dirs"></div></div>
-      <div><div class="lab">État de Claude</div><div class="states" id="sts"></div></div>
-      <div><div class="lab">Quota sur 5 h</div><div class="row"><input type="range" id="q" min="0" max="100" value="42" aria-label="Quota utilisé"><b id="qv">42%</b></div></div>
-      <label class="chk"><input type="checkbox" id="auto" checked>Faire défiler les états tout seul</label>
+      <div><div class="lab">Claude state</div><div class="states" id="sts"></div></div>
+      <div><div class="lab">5-hour quota</div><div class="row"><input type="range" id="q" min="0" max="100" value="42" aria-label="Quota used"><b id="qv">42%</b></div></div>
+      <label class="chk"><input type="checkbox" id="auto" checked>Cycle through the states automatically</label>
       <p class="say" id="say"></p>
     </div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>« Travaille » : quatre idées</h2>
-  <p class="lede" style="margin:-6px 0 18px">Clique sur celle que tu préfères : elle passe dans le grand aperçu et sur la planche.</p>
+  <h2>"Working": four ideas</h2>
+  <p class="lede" style="margin:-6px 0 18px">Click the one you like best: it moves to the big preview and the strip.</p>
   <div class="strip wk" id="wk"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2 id="ph">Les cinq états</h2>
+  <h2 id="ph">The five states</h2>
   <div class="strip" id="strip"></div>
 </div></section>
 
 <section class="band"><div class="wrap">
-  <h2>Les trois styles</h2>
+  <h2>The three styles</h2>
   <div class="cards" id="cards"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Ce qui vaut pour les trois</h2>
+  <h2>What applies to all three</h2>
   <ul class="notes">
-    <li><b>L'écran se fond dans le boîtier</b>Le fond d'écran doit avoir la couleur de ton PLA. Le firmware aura une mire de couleurs à poser à côté du boîtier pour régler l'orange à l'œil.</li>
-    <li><b>Grille de 4 px, mouvements par crans</b>Les yeux sautent de 4 px en 4 px au lieu de glisser. C'est plus « jouet », et cohérent avec les marches du boîtier.</li>
-    <li><b>Zéro scintillement</b>Chaque image est dessinée en mémoire puis envoyée d'un coup, à environ 25 images par seconde. L'original effaçait tout l'écran à chaque image.</li>
-    <li><b>Police pixel avec accents</b>Silkscreen convertie pour l'écran : « Réfléchit », « À toi » s'affichent correctement, contrairement à la police par défaut.</li>
-    <li><b>Il dort pour de vrai</b>Quand le PC est absent, le rétroéclairage baisse. La nuit en open space, il ne fait pas phare.</li>
-    <li><b>Le quota ne crie que quand il faut</b>Discret sous 80 %, il passe en alerte au-dessus. Si l'info est indisponible, la barre disparaît sans rien casser.</li>
+    <li><b>The screen blends into the case</b>The screen background should match your PLA. The firmware shows color swatches to hold next to the case and match the orange by eye.</li>
+    <li><b>4 px grid, stepped movement</b>The eyes jump 4 px at a time instead of gliding. It feels more like a toy, and matches the steps of the case.</li>
+    <li><b>Zero flicker</b>Each frame is drawn in memory, then sent in one go, at about 25 frames per second. The original cleared the whole screen on every frame.</li>
+    <li><b>Pixel font</b>Silkscreen converted for the screen, crisper than the default font.</li>
+    <li><b>It really sleeps</b>When the computer is away, the backlight dims. At night in an open space, it doesn't glow like a lighthouse.</li>
+    <li><b>The quota only shouts when it should</b>Subtle below 80%, it turns to an alert above. If the data is unavailable, the bar disappears without breaking anything.</li>
   </ul>
-  <p class="small">Maquette interactive : les animations sont fidèles à ce que l'écran peut afficher, mais la couleur exacte dépendra de ton écran et de ton filament.</p>
+  <p class="small">Interactive mockup: the animations match what the screen can show, but the exact color depends on your display and your filament.</p>
 </div></section>
 
 <script>
 {
 const DIRS=[
- {id:'A',name:'Pixel pur',sub:'que des yeux',say:'<b>Pixel pur.</b> Clawd n\'a que ses yeux, l\'écran se confond avec le corps orange. Les états passent par le regard et quelques accessoires pixel : étoile qui tourne, bulle « ? », étincelles, « z ».'},
- {id:'B',name:'Console',sub:'visage + infos',say:'<b>Console.</b> Le haut reste le visage, le bas devient une mini console façon Claude Code : verbe du moment, chrono, quota en chiffres.'},
- {id:'C',name:'Humeurs',sub:'l\'écran change',say:'<b>Humeurs.</b> Tout l\'écran change de couleur : crème quand il t\'attend, nuit quand il dort, confettis quand c\'est fini. Ça se voit du coin de l\'œil.'}];
+ {id:'A',name:'Pure pixel',sub:'just eyes',say:'<b>Pure pixel.</b> Clawd only has its eyes, and the screen blends into the orange body. States come through the eyes and a few pixel props: a spinning star, a "?" bubble, sparkles, "z".'},
+ {id:'B',name:'Console',sub:'face + info',say:'<b>Console.</b> The top stays a face, the bottom becomes a mini Claude Code-style console: current verb, timer, quota in numbers.'},
+ {id:'C',name:'Moods',sub:'the screen changes',say:'<b>Moods.</b> The whole screen changes color: cream when it is waiting for you, night when it sleeps, confetti when it is done. You notice it from the corner of your eye.'}];
 const ST=[
- {id:'idle',name:'Repos',sub:'rien en cours'},
- {id:'working',name:'Travaille',sub:'Claude bosse'},
- {id:'waiting',name:'Attend',sub:'une réponse de toi'},
- {id:'done',name:'Fini',sub:'à toi de jouer'},
- {id:'sleep',name:'Dodo',sub:'PC absent'}];
-const VERBS=['Cogite','Mijote','Bricole','Pianote','Rumine','Turbine','Phosphore'];
+ {id:'idle',name:'Idle',sub:'nothing going on'},
+ {id:'working',name:'Working',sub:'Claude is busy'},
+ {id:'waiting',name:'Waiting',sub:'for your answer'},
+ {id:'done',name:'Done',sub:'your turn'},
+ {id:'sleep',name:'Sleep',sub:'computer away'}];
+const VERBS=['Pondering','Simmering','Tinkering','Typing','Mulling','Churning','Musing'];
 const P={bg:'#e2763a',ink:'#17110d',cream:'#f2ece2',dark:'#15110e',deep:'#b9561f',hot:'#fff4e6'};
 const q4=v=>Math.round(v/4)*4;
 let dir='A',st='working',quota=42,auto=true,t0=performance.now(),since=t0,lastAuto=t0;
@@ -156,10 +156,10 @@ function zzz(c,t,col){for(let i=0;i<3;i++){const p=((t/2600)+i/3)%1;txt(c,'z',q4
 function blocks(c,pct,y,off,on,lab){const n=Math.round(pct/10),hot=pct>=80;for(let i=0;i<10;i++){c.fillStyle=i<n?(hot?P.hot:on):off;c.fillRect(16+i*16,y,12,8)}txt(c,pct+'%',224,y+8,12,hot?P.hot:lab,'right')}
 function rnd(n){n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);return((n^n>>>16)>>>0)/4294967296}
 const WV=[
- {id:'code',name:'Lit le code',sub:'des lignes défilent, ses yeux suivent'},
- {id:'keys',name:'Tape',sub:'un petit clavier qui crépite'},
- {id:'think',name:'Réfléchit',sub:'bulle de pensée avec l\'étoile'},
- {id:'star',name:'Yeux étoiles',sub:'ses yeux deviennent l\'étoile ✻'}];
+ {id:'code',name:'Reads code',sub:'lines scroll by, its eyes follow'},
+ {id:'keys',name:'Types',sub:'a little crackling keyboard'},
+ {id:'think',name:'Thinks',sub:'a thought bubble with the star'},
+ {id:'star',name:'Star eyes',sub:'its eyes become the ✻ star'}];
 let wv='code';
 function working(c,v,t,e,ey,ink){
   if(v==='code'){const ph=t%1400;eyes(c,{dx:-10+20*Math.min(1,ph/1100),dy:6,h:Math.min(52,blinkH(t,5100,700)),y:ey-8,col:ink});
@@ -190,9 +190,9 @@ function draw(c,d,s,t,e,pct){
   if(d==='B'){c.fillStyle=P.dark;c.fillRect(0,164,240,76);c.fillStyle=P.bg;c.fillRect(0,164,240,4);
     let a='',col=P.cream;
     if(s==='working'){spin(c,22,190,t,P.bg,4);a=VERBS[Math.floor(e/2600)%VERBS.length]+'...';txt(c,fmt(e),226,196,12,'#a99b8a','right')}
-    else if(s==='waiting'){a=Math.floor(t/500)%2?'? A toi !':'? À toi !';col=P.bg}
-    else if(s==='done'){a='✓ Fini en '+fmt(e+192000)}
-    else if(s==='sleep'){a='zzz  PC absent';col='#a99b8a'}else a='Prêt';
+    else if(s==='waiting'){a=Math.floor(t/500)%2?'? Your turn':'? YOUR TURN';col=P.bg}
+    else if(s==='done'){a='✓ Done in '+fmt(e+192000)}
+    else if(s==='sleep'){a='zzz  away';col='#a99b8a'}else a='Ready';
     txt(c,a,s==='working'?40:14,196,14,col);
     if(s!=='sleep'){txt(c,'5h',14,226,12,'#a99b8a');const n=Math.round(pct/10);for(let i=0;i<10;i++){c.fillStyle=i<n?(pct>=80?P.hot:P.bg):'#3a3029';c.fillRect(44+i*14,214,10,12)}txt(c,pct+'%',226,226,12,P.cream,'right')}}
   else if(s!=='sleep'){const cr=C&&s==='waiting';blocks(c,pct,220,cr?'#ddd3c6':'#c9652d',cr?P.ink:'#5a2810',cr?P.ink:'#5a2810')}
@@ -205,13 +205,13 @@ $('wk').innerHTML=WV.map(w=>`<button class="mini" data-w="${w.id}"><div class="f
 $('wk').onclick=e=>{const b=e.target.closest('button');if(b){wv=b.dataset.w;dir='A';st='working';since=performance.now();auto=false;$('auto').checked=false;sync()}};
 $('strip').innerHTML=ST.map(s=>`<div class="mini"><div class="fr"><canvas width="240" height="240" data-m="${s.id}"></canvas></div><p>${s.name}<span>${s.sub}</span></p></div>`).join('');
 $('cards').innerHTML=[
- ['A','Pixel pur','Le plus fidèle au boîtier : on oublie l\'écran, Clawd a juste des yeux.',['Très mignon, discret en open space','Lisible de loin, aucun texte','Chrono et quota en chiffres absents']],
- ['B','Console','Visage en haut, mini terminal Claude Code en bas.',['Le plus informatif : verbe, chrono, quota en %','Texte petit à plus d\'un mètre','Casse un peu l\'illusion du visage']],
- ['C','Humeurs','La couleur de tout l\'écran dit l\'état.',['« Il t\'attend » se voit sans regarder','Confettis quand c\'est fini','Le crème tranche avec le boîtier (voulu)']]
-].map(([id,n,p,l])=>`<div class="card${id==='A'?' pick':''}">${id==='A'?'<span class="tag">Ma reco : A + crème de C</span>':''}<h3>${id} · ${n}</h3><p>${p}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')+'';
-document.querySelector('.cards').insertAdjacentHTML('afterend','<p class="say" style="margin-top:18px"><b>Pourquoi ce mélange.</b> A garde le charme du jouet le reste du temps. Mais « il t\'attend » est le seul état qu\'il faut remarquer sans regarder : là, le passage au crème de C fait le travail. Et si ton collègue aime les chiffres, on garde B en mode alternatif, accessible par une commande.</p>');
+ ['A','Pure pixel','Closest to the case: you forget the screen, Clawd just has eyes.',['Very cute, discreet in an open space','Readable from afar, no text','No timer or quota in numbers']],
+ ['B','Console','Face on top, mini Claude Code terminal below.',['Most informative: verb, timer, quota in %','Small text beyond a meter','Somewhat breaks the face illusion']],
+ ['C','Moods','The color of the whole screen tells the state.',['"Waiting for you" is visible without looking','Confetti when it is done','The cream contrasts with the case (on purpose)']]
+].map(([id,n,p,l])=>`<div class="card${id==='A'?' pick':''}">${id==='A'?'<span class="tag">My pick: A + C\'s cream</span>':''}<h3>${id} · ${n}</h3><p>${p}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')+'';
+document.querySelector('.cards').insertAdjacentHTML('afterend','<p class="say" style="margin-top:18px"><b>Why this mix.</b> A keeps the toy charm the rest of the time. But "waiting for you" is the one state you must notice without looking: there, switching to C\'s cream does the job. And for someone who likes numbers, B stays as an alternate mode, one command away.</p>');
 
-function sync(){document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===wv));document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dir));document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st));$('say').innerHTML=DIRS.find(d=>d.id===dir).say;$('ph').textContent='Les cinq états, style '+DIRS.find(d=>d.id===dir).name}
+function sync(){document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===wv));document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dir));document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st));$('say').innerHTML=DIRS.find(d=>d.id===dir).say;$('ph').textContent='The five states, style '+DIRS.find(d=>d.id===dir).name}
 $('dirs').onclick=e=>{const b=e.target.closest('button');if(b){dir=b.dataset.d;sync()}};
 $('sts').onclick=e=>{const b=e.target.closest('button');if(b){st=b.dataset.s;since=performance.now();auto=false;$('auto').checked=false;sync()}};
 $('auto').onchange=e=>{auto=e.target.checked;lastAuto=performance.now()};

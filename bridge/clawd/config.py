@@ -1,4 +1,4 @@
-"""Fichiers de clawd : configuration (appairage), état, socket de contrôle."""
+"""clawd's files: configuration (pairing), state, control socket."""
 import json
 import os
 from pathlib import Path
@@ -23,7 +23,7 @@ def load():
 
 
 def save(cfg):
-    """La clé d'appairage est un secret : fichier lisible par toi seul."""
+    """The pairing key is a secret: the file is readable by you only."""
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     tmp = CONFIG_FILE.with_suffix(".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

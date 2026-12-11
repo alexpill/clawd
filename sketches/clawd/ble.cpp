@@ -7,8 +7,8 @@ static NimBLEServer* server = nullptr;
 static NimBLECharacteristic* tx = nullptr;
 static char name[16] = "Clawd";
 
-// Les rappels NimBLE tournent dans une autre tâche : on passe les octets
-// reçus à loop() sous verrou.
+// NimBLE callbacks run in another task: received bytes are handed to loop()
+// under a lock.
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static String inbox;
 static volatile bool connected = false;
@@ -18,7 +18,7 @@ static uint16_t connHandle = 0;
 static Session session;
 static String lineBuf;
 
-// Accumule la réponse, envoyée ensuite en morceaux de la taille du MTU.
+// Buffers the reply, then sends it in MTU-sized chunks.
 class BleOut : public Print {
  public:
   String buf;
@@ -52,7 +52,7 @@ void bleBegin() {
   snprintf(name, sizeof name, "Clawd-%02X%02X", mac[4], mac[5]);
 
   NimBLEDevice::init(name);
-  NimBLEDevice::setSecurityAuth(true, false, true);  // lien chiffré, retenu, LE Secure Connections
+  NimBLEDevice::setSecurityAuth(true, false, true);  // encrypted, bonded, LE Secure Connections
   NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
 
   server = NimBLEDevice::createServer();

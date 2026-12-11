@@ -1,7 +1,7 @@
-// Transport Bluetooth basse consommation : un service à deux caractéristiques,
-// RX (l'ordinateur écrit des lignes) et TX (Clawd répond par notifications).
-// Le lien est chiffré (appairage BLE « Just Works ») ; l'autorisation, elle,
-// passe par l'appairage par code de auth.h.
+// Bluetooth Low Energy transport: one service with two characteristics,
+// RX (the computer writes lines) and TX (Clawd answers with notifications).
+// The link is encrypted ("Just Works" BLE bonding); authorization itself goes
+// through the code pairing in auth.h.
 #pragma once
 #include <Arduino.h>
 
@@ -10,7 +10,7 @@
 #define CLAWD_TX_UUID  "4c415744-0003-4b1d-9e7f-c1a3d0c0ffee"
 
 void bleBegin();
-void bleLoop();          // traite les lignes reçues (dans loop())
+void bleLoop();          // handles received lines (from loop())
 bool bleConnected();
-const char* bleName();   // « Clawd-XXXX »
-void bleForgetAll();     // oublie les liens BLE chiffrés (réinitialisation)
+const char* bleName();   // "Clawd-XXXX"
+void bleForgetAll();     // forgets encrypted BLE bonds (factory reset)

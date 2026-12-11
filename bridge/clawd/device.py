@@ -1,4 +1,4 @@
-"""Parler à Clawd, en USB ou en Bluetooth, avec le même protocole texte."""
+"""Talking to Clawd over USB or Bluetooth, with the same text protocol."""
 import asyncio
 import glob
 import hashlib
@@ -20,8 +20,8 @@ class LinkLost(ClawdError):
 
 
 def is_last(line):
-    """Les lignes « host … » et « mire … » précèdent un « ok » final."""
-    return not line.startswith(("host ", "mire "))
+    """`host …` and `swatch …` lines come before a final `ok`."""
+    return not line.startswith(("host ", "swatch "))
 
 
 def parse_kv(line):
@@ -43,7 +43,7 @@ class Link:
         self.alive = False
 
     async def request(self, line, until=is_last, timeout=4.0):
-        """Envoie une ligne et rend les lignes de réponse, la dernière comprise."""
+        """Send a line and return the reply lines, the last one included."""
         while not self.lines.empty():
             self.lines.get_nowait()
         await self.write((line + "\n").encode())
@@ -53,7 +53,7 @@ class Link:
         while True:
             left = deadline - loop.time()
             if left <= 0 or not self.alive:
-                raise LinkLost(f"pas de réponse à « {line.split()[0]} »")
+                raise LinkLost(f"no reply to `{line.split()[0]}`")
             try:
                 got = await asyncio.wait_for(self.lines.get(), left)
             except asyncio.TimeoutError:
@@ -94,7 +94,7 @@ class UsbLink(Link):
         import serial
 
         def _open():
-            # Ouverture par défaut : toucher à DTR/RTS redémarre l'ESP32-C3.
+            # Default open: touching DTR/RTS reboots the ESP32-C3.
             return serial.Serial(path, 115200, timeout=0.2)
 
         ser = await asyncio.to_thread(_open)
@@ -167,7 +167,7 @@ class BleLink(Link):
 
 
 class Clawd:
-    """Une conversation avec Clawd sur un lien ouvert."""
+    """A conversation with Clawd over an open link."""
 
     def __init__(self, link: Link):
         self.link = link
@@ -193,14 +193,14 @@ class Clawd:
         await self.link.close()
 
 
-# ── Recherche ────────────────────────────────────────────────────────────────
+# ── Discovery ────────────────────────────────────────────────────────────────
 
 def usb_ports():
     return sorted(p for pat in USB_PATTERNS for p in glob.glob(pat))
 
 
 async def find_usb():
-    """Le premier Clawd branché en USB, ou None."""
+    """The first Clawd plugged in over USB, or None."""
     for path in usb_ports():
         try:
             link = await UsbLink.open(path)
@@ -216,7 +216,7 @@ async def find_usb():
 
 
 async def scan_ble(timeout=8.0):
-    """Les Clawd visibles en Bluetooth : liste de (device, nom)."""
+    """Clawds visible over Bluetooth: a list of (device, name)."""
     from bleak import BleakScanner
 
     found = await BleakScanner.discover(timeout=timeout, return_adv=True, service_uuids=[SVC_UUID])
@@ -239,7 +239,7 @@ async def open_ble(device):
 
 
 async def connect(cfg, allow_ble=True, ble_timeout=8.0):
-    """Se connecte au Clawd appairé (USB d'abord, puis Bluetooth) et s'authentifie."""
+    """Connect to the paired Clawd (USB first, then Bluetooth) and authenticate."""
     clawd = await find_usb()
     if clawd:
         if cfg.get("host_id") and await clawd.auth(cfg["host_id"], cfg["key"]):
@@ -248,7 +248,7 @@ async def connect(cfg, allow_ble=True, ble_timeout=8.0):
     if not allow_ble or not cfg.get("host_id"):
         return None
     candidates = await scan_ble(ble_timeout)
-    # le Clawd appairé d'abord, les autres ensuite (l'authentification tranche)
+    # the paired Clawd first, then the others (authentication decides)
     candidates.sort(key=lambda c: c[1] != cfg.get("name"))
     for dev, _ in candidates:
         try:

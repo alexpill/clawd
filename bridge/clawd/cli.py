@@ -1,4 +1,4 @@
-"""La commande `clawd`."""
+"""The `clawd` command."""
 import argparse
 import asyncio
 import os
@@ -12,11 +12,11 @@ OK, KO, DOT = "✓", "✗", "·"
 
 
 class Abort(Exception):
-    """L'utilisateur a quitté (Ctrl-C, Ctrl-D)."""
+    """The user quit (Ctrl-C, Ctrl-D)."""
 
 
 async def prompt(question):
-    """input() sans bloquer la boucle : la liaison Bluetooth reste vivante."""
+    """input() without blocking the loop, so the Bluetooth link stays alive."""
     try:
         return (await asyncio.to_thread(input, question)).strip()
     except EOFError:
@@ -25,7 +25,7 @@ async def prompt(question):
 
 
 def ask_yes(question, default=True):
-    hint = "[O/n]" if default else "[o/N]"
+    hint = "[Y/n]" if default else "[y/N]"
     while True:
         try:
             a = input(f"{question} {hint} ").strip().lower()
@@ -33,16 +33,16 @@ def ask_yes(question, default=True):
             return default
         if not a:
             return default
-        if a in ("o", "oui", "y", "yes"):
+        if a in ("y", "yes", "o", "oui"):
             return True
-        if a in ("n", "non", "no"):
+        if a in ("n", "no", "non"):
             return False
 
 
-# ── Accès à Clawd : par le service s'il tourne, sinon en direct ─────────────
+# ── Reaching Clawd: through the service if it runs, directly otherwise ──────
 
 class Remote:
-    """Même interface que device.Clawd, mais via le service en fond."""
+    """Same interface as device.Clawd, but through the background service."""
 
     def __init__(self, transport):
         self.transport = transport
@@ -50,7 +50,7 @@ class Remote:
     async def cmd(self, line):
         r = await daemon.ask(line)
         if not r or not r.get("ok"):
-            raise device.ClawdError((r or {}).get("error", "le service ne répond pas"))
+            raise device.ClawdError((r or {}).get("error", "the service is not answering"))
         return r["lines"]
 
     async def close(self):
@@ -62,26 +62,18 @@ async def open_clawd(cfg, need_usb=False):
     if st and st.get("connected") and (not need_usb or st.get("transport") == "usb"):
         return Remote(st["transport"])
     if need_usb:
-        c = await device.find_usb()
-        if c:
-            return c
-        return None
-    c = await device.connect(cfg)
-    return c
-
-
-def transport_of(c):
-    return c.transport if isinstance(c, Remote) else c.link.kind
+        return await device.find_usb()
+    return await device.connect(cfg)
 
 
 # ── setup ────────────────────────────────────────────────────────────────────
 
 async def find_any():
-    print(f"{DOT} Recherche de Clawd en USB…")
+    print(f"{DOT} Looking for Clawd over USB…")
     c = await device.find_usb()
     if c:
         return c
-    print(f"{DOT} Pas en USB. Recherche en Bluetooth (10 s)…")
+    print(f"{DOT} Not on USB. Looking over Bluetooth (10 s)…")
     found = await device.scan_ble(10)
     if not found:
         return None
@@ -91,7 +83,7 @@ async def find_any():
         for i, (_, name) in enumerate(found, 1):
             print(f"  {i}. {name}")
         while True:
-            a = await prompt("Lequel ? ")
+            a = await prompt("Which one? ")
             if a.isdigit() and 1 <= int(a) <= len(found):
                 dev = found[int(a) - 1][0]
                 break
@@ -100,10 +92,10 @@ async def find_any():
 
 async def pair(c, cfg):
     await c.cmd("pair start")
-    host = socket.gethostname().split(".")[0][:20] or "ordinateur"
+    host = socket.gethostname().split(".")[0][:20] or "computer"
     for _ in range(5):
         try:
-            code = (await prompt("Code à 6 chiffres affiché sur Clawd : ")).replace(" ", "")
+            code = (await prompt("6-digit code shown on Clawd: ")).replace(" ", "")
         except Abort:
             await c.cmd("pair cancel")
             raise
@@ -111,8 +103,8 @@ async def pair(c, cfg):
             lines = await c.cmd(f"pair {code} {host}")
         except device.ClawdError as e:
             print(f"  {KO} {e}")
-            if "annule" in str(e) or "pas d'appairage" in str(e):
-                print(f"  {DOT} Nouveau code…")
+            if "cancelled" in str(e) or "no pairing" in str(e):
+                print(f"  {DOT} New code…")
                 await c.cmd("pair start")
             continue
         _, host_id, key = lines[-1].split()
@@ -124,105 +116,105 @@ async def pair(c, cfg):
 
 
 async def welcome_via_service(wait=20):
-    """Le service vient de démarrer : on attend qu'il trouve Clawd pour dire bonjour."""
+    """The service just started: wait until it finds Clawd, then say hello."""
     for _ in range(wait):
         st = await daemon.ask("@status")
         if st and st.get("connected"):
             await daemon.ask("welcome")
             return True
         await asyncio.sleep(1)
-    print(f"{DOT} Le service cherche encore Clawd ; « clawd status » pour suivre.")
+    print(f"{DOT} The service is still looking for Clawd; run `clawd status` to follow along.")
     return False
 
 
 async def setup(_args):
-    print("\n🦀 Installation de Clawd\n")
+    print("\n🦀 Clawd setup\n")
     cfg = config.load()
 
     restart = False
     if await daemon.ask("@status") is not None:
         if service.is_active():
-            print(f"{DOT} Pause du service en fond le temps de l'installation.")
+            print(f"{DOT} Pausing the background service during setup.")
             service.stop()
             restart = True
             await asyncio.sleep(1)
         else:
-            print(f"{KO} « clawd run » tourne déjà dans un terminal : arrête-le puis relance clawd setup.")
+            print(f"{KO} `clawd run` is already running in a terminal: stop it, then run clawd setup again.")
             return 1
 
-    # 1. Appairage
-    print("1. Appairage. Branche Clawd en USB, ou allume-le près de l'ordinateur.")
+    # 1. Pairing
+    print("1. Pairing. Plug Clawd in over USB, or power it on next to the computer.")
     c = await find_any()
     if not c:
-        print(f"{KO} Clawd introuvable. Vérifie qu'il est allumé (logo puis visage),")
-        print("  et que le Bluetooth de l'ordinateur est activé. Puis relance « clawd setup ».")
+        print(f"{KO} Clawd not found. Check that it is on (logo, then a face)")
+        print("  and that Bluetooth is enabled on this computer. Then run `clawd setup` again.")
         return 1
-    where = "en USB" if c.link.kind == "usb" else "en Bluetooth"
-    print(f"{OK} Trouvé : {c.info.get('name')} {where} (firmware {c.info.get('fw')})")
+    where = "over USB" if c.link.kind == "usb" else "over Bluetooth"
+    print(f"{OK} Found {c.info.get('name')} {where} (firmware {c.info.get('fw')})")
     try:
         already = cfg.get("host_id") and await c.auth(cfg["host_id"], cfg["key"])
-        if already and not ask_yes("Cet ordinateur est déjà appairé. Refaire l'appairage ?", False):
-            print(f"{OK} Appairage conservé.")
+        if already and not ask_yes("This computer is already paired. Pair again?", False):
+            print(f"{OK} Keeping the current pairing.")
         else:
-            print("  Clawd affiche maintenant un code.")
+            print("  Clawd now shows a code.")
             if not await pair(c, cfg):
-                print(f"{KO} Appairage abandonné.")
+                print(f"{KO} Pairing abandoned.")
                 return 1
             await c.auth(cfg["host_id"], cfg["key"])
-            print(f"{OK} Appairé ! Clawd ne répondra qu'aux ordinateurs appairés.")
+            print(f"{OK} Paired! Clawd will only answer paired computers.")
 
-        # 2. Plugin du quota
-        print("\n2. Quota Claude sur 5 h.")
+        # 2. Quota plugin
+        print("\n2. Claude 5-hour quota.")
         if not plugin.claude_available():
-            print(f"{DOT} Claude Code introuvable : barre de quota désactivée. Relance clawd setup plus tard.")
+            print(f"{DOT} Claude Code not found: quota bar disabled. Run clawd setup again later.")
         elif plugin.is_installed():
-            print(f"{OK} Plugin Claude Code « clawd » déjà installé.")
+            print(f"{OK} Claude Code plugin `clawd` already installed.")
         else:
-            print("  Un petit plugin Claude Code lit le quota que Claude reçoit déjà et l'écrit")
-            print("  dans ~/.claude/clawd/quota.json. Pas de réseau, pas d'identifiant.")
-            if ask_yes("Installer le plugin ?"):
+            print("  A small Claude Code plugin reads the quota Claude already receives and writes it")
+            print("  to ~/.claude/clawd/quota.json. No network, no credentials.")
+            if ask_yes("Install the plugin?"):
                 ok, err = plugin.install()
-                print(f"{OK} Plugin installé (actif dans les nouvelles sessions Claude)." if ok
-                      else f"{KO} Échec : {err}")
+                print(f"{OK} Plugin installed (active in new Claude sessions)." if ok
+                      else f"{KO} Failed: {err}")
             else:
-                print(f"{DOT} Sans plugin : pas de barre de quota.")
+                print(f"{DOT} Without the plugin there is no quota bar.")
 
-        # 3. Démarrage automatique
-        print("\n3. Démarrage automatique.")
+        # 3. Autostart
+        print("\n3. Autostart.")
         if service.nix_managed():
-            print(f"{OK} Géré par ta config Nix.")
+            print(f"{OK} Managed by your Nix config.")
             restart = True
         elif service.installed():
-            print(f"{OK} Déjà installé.")
+            print(f"{OK} Already installed.")
             restart = True
         elif service.kind() is None:
-            print(f"{DOT} Ni systemd ni launchd ici : lance « clawd run » toi-même.")
+            print(f"{DOT} No systemd or launchd here: run `clawd run` yourself.")
         elif not service.executable():
-            print(f"{DOT} clawd tourne depuis un dossier temporaire (nix run, nix develop) :")
-            print("  installe-le d'abord, puis relance clawd setup :")
+            print(f"{DOT} clawd is running from a temporary path (nix run, nix develop):")
+            print("  install it first, then run clawd setup again:")
             print("    nix profile add github:alexpill/clawd#clawd")
-            print("  (ou home-manager : services.clawd.enable = true)")
-        elif ask_yes("Lancer Clawd tout seul à chaque ouverture de session ?"):
+            print("  (or with home-manager: services.clawd.enable = true)")
+        elif ask_yes("Start Clawd automatically when you log in?"):
             await c.close()
             c = None
             ok, err = service.install()
             restart = False
             if ok:
-                print(f"{OK} Service installé et démarré.")
+                print(f"{OK} Service installed and started.")
                 await welcome_via_service()
             else:
-                print(f"{KO} Échec : {err}")
+                print(f"{KO} Failed: {err}")
         else:
-            print(f"{DOT} Pense à lancer « clawd run » pour que Clawd suive Claude.")
+            print(f"{DOT} Remember to run `clawd run` so Clawd follows Claude.")
 
-        # 4. Bienvenue
+        # 4. Welcome
         if c:
             await c.cmd("welcome")
             await c.close()
             c = None
-        print("\n🎉 C'est prêt ! Clawd suit maintenant ton Claude.")
-        print("   clawd status   ce qu'il affiche et pourquoi")
-        print("   clawd config   luminosité, couleur, délais\n")
+        print("\n🎉 All set! Clawd now follows your Claude.")
+        print("   clawd status   what it shows and why")
+        print("   clawd config   brightness, color, timings\n")
         return 0
     finally:
         if c:
@@ -236,40 +228,42 @@ async def setup(_args):
 async def status(_args):
     cfg = config.load()
     sessions = claude.read_sessions()
-    print("Sessions Claude Code :")
+    print("Claude Code sessions:")
     for s in sessions:
         print(f"  {s.get('status', '?'):8} {s.get('name') or s.get('cwd', '?')}")
     if not sessions:
-        print("  aucune")
+        print("  none")
     q = claude.read_quota()
-    print(f"Quota 5 h : {'inconnu' if q is None else f'{q} %'}")
-    print(f"Appairé avec : {cfg.get('name') or 'personne (clawd setup)'}")
+    print(f"5-hour quota: {'unknown' if q is None else f'{q}%'}")
+    print(f"Paired with: {cfg.get('name') or 'nobody (run clawd setup)'}")
     st = await daemon.ask("@status")
     if st is None:
-        print("Service : arrêté")
+        print("Service: stopped")
     elif st.get("connected"):
-        print(f"Service : connecté à {st['name']} en {st['transport'].upper()}, affiche « {st['state']} »")
+        print(f"Service: connected to {st['name']} over {st['transport'].upper()}, showing `{st['state']}`")
     else:
-        print("Service : en marche, à la recherche de Clawd")
+        print("Service: running, looking for Clawd")
     return 0
 
 
+# Setting names accepted on the command line → keys on the device.
 SETTINGS = {
-    "luminosite": "light", "light": "light",
-    "couleur": "bg", "color": "bg", "bg": "bg",
-    "sommeil": "sleep", "sleep": "sleep",
-    "fini": "done", "done": "done",
+    "brightness": "light", "light": "light", "luminosite": "light",
+    "color": "bg", "colour": "bg", "bg": "bg", "couleur": "bg",
+    "sleep": "sleep", "sommeil": "sleep",
+    "done": "done", "fini": "done",
     "quota": "quotabar", "quotabar": "quotabar",
 }
-LABELS = {"light": ("luminosité", "%"), "bg": ("couleur", ""), "sleep": ("sommeil sans PC", " s"),
-          "done": ("« fini » pendant", " min"), "quotabar": ("barre de quota", "")}
+LABELS = {"light": ("brightness", "%"), "bg": ("color", ""), "sleep": ("sleep after", " s"),
+          "done": ("`done` shown for", " min"), "quotabar": ("quota bar", "")}
+NAMES = "brightness, color, sleep, done, quota"
 
 
 async def configure(args):
     cfg = config.load()
     c = await open_clawd(cfg)
     if not c:
-        print(f"{KO} Clawd injoignable. Lance « clawd status » pour voir pourquoi.")
+        print(f"{KO} Can't reach Clawd. Run `clawd status` to see why.")
         return 1
     try:
         if not args.key:
@@ -277,19 +271,19 @@ async def configure(args):
             for k, v in device.parse_kv(line).items():
                 label, unit = LABELS.get(k, (k, ""))
                 print(f"  {label:18} {'#' + v if k == 'bg' else v}{unit}")
-            print("\n  clawd config <réglage> <valeur>, réglages : luminosite, couleur, sommeil, fini, quota")
+            print(f"\n  clawd config <setting> <value>, settings: {NAMES}")
             return 0
         key = SETTINGS.get(args.key.lower())
         if not key:
-            print(f"{KO} Réglage inconnu. Choix : luminosite, couleur, sommeil, fini, quota")
+            print(f"{KO} Unknown setting. Choose from: {NAMES}")
             return 1
         if key == "bg" and not args.value:
             return await pick_color(c)
         if not args.value:
-            print(f"{KO} Il manque la valeur : clawd config {args.key} <valeur>")
+            print(f"{KO} Missing value: clawd config {args.key} <value>")
             return 1
         await c.cmd(f"set {key} {args.value}")
-        print(f"{OK} {LABELS[key][0]} : {args.value}")
+        print(f"{OK} {LABELS[key][0]}: {args.value}")
         return 0
     except device.ClawdError as e:
         print(f"{KO} {e}")
@@ -299,124 +293,124 @@ async def configure(args):
 
 
 async def pick_color(c):
-    lines = await c.cmd("mire")
-    print("Clawd affiche 9 oranges numérotés. Pose-le à côté du boîtier :")
+    lines = await c.cmd("swatch")
+    print("Clawd shows 9 numbered oranges. Put it next to its case:")
     for l in lines[:-1]:
         _, n, hexa = l.split()
         print(f"  {n}. #{hexa}")
     try:
-        a = await prompt("Numéro le plus proche (ou un code #RRGGBB, Entrée pour annuler) : ")
+        a = await prompt("Closest number (or a #RRGGBB code, Enter to cancel): ")
     except Abort:
         a = ""
     if not a:
         await c.cmd(f"set bg {device.parse_kv((await c.cmd('get'))[-1])['bg']}")
         return 0
-    await c.cmd(f"mire {a}" if a.isdigit() else f"set bg {a.lstrip('#')}")
-    print(f"{OK} Couleur enregistrée.")
+    await c.cmd(f"swatch {a}" if a.isdigit() else f"set bg {a.lstrip('#')}")
+    print(f"{OK} Color saved.")
     return 0
 
 
 async def demo(_args):
     c = await open_clawd(config.load())
     if not c:
-        print(f"{KO} Clawd injoignable.")
+        print(f"{KO} Can't reach Clawd.")
         return 1
     await c.cmd("demo")
     await c.close()
-    print(f"{OK} Démo lancée : les états défilent pendant une minute.")
+    print(f"{OK} Demo started: the states cycle for a minute.")
     return 0
 
 
 async def reset(_args):
-    print("Réinitialiser Clawd : il oubliera tous les ordinateurs appairés et ses réglages.")
-    if not ask_yes("Continuer ?", False):
+    print("Factory reset: Clawd will forget every paired computer and its settings.")
+    if not ask_yes("Continue?", False):
         return 0
     cfg = config.load()
     c = await open_clawd(cfg, need_usb=True)
     if not c:
-        print(f"{KO} Branche Clawd en USB : la réinitialisation ne se fait que par câble.")
+        print(f"{KO} Plug Clawd in over USB: a reset only works through the cable.")
         return 1
     try:
         await c.cmd("reset")
     except device.ClawdError as e:
-        if "reinitialisation" not in str(e):
+        if "USB only" not in str(e):
             print(f"{KO} {e}")
             return 1
     finally:
         await c.close()
     config.forget_pairing(cfg)
-    print(f"{OK} Clawd est comme neuf. Lance « clawd setup » pour l'appairer à nouveau.")
+    print(f"{OK} Clawd is as good as new. Run `clawd setup` to pair it again.")
     return 0
 
 
 async def uninstall(_args):
-    print("Désinstaller Clawd de cet ordinateur : service, plugin Claude Code et appairage.")
-    if not ask_yes("Continuer ?", False):
+    print("Remove Clawd from this computer: service, Claude Code plugin and pairing.")
+    if not ask_yes("Continue?", False):
         return 0
     cfg = config.load()
     c = await open_clawd(cfg) if cfg.get("host_id") else None
     if c:
         try:
             await c.cmd(f"forget {cfg['host_id']}")
-            print(f"{OK} Clawd a oublié cet ordinateur.")
+            print(f"{OK} Clawd forgot this computer.")
         except device.ClawdError:
             pass
         await c.close()
     ok, err = service.uninstall()
-    print(f"{OK} Service retiré." if ok else f"{DOT} Service : {err}")
+    print(f"{OK} Service removed." if ok else f"{DOT} Service: {err}")
     plugin.uninstall()
-    print(f"{OK} Plugin Claude Code retiré.")
+    print(f"{OK} Claude Code plugin removed.")
     config.CONFIG_FILE.unlink(missing_ok=True)
-    print(f"{OK} Configuration effacée.")
+    print(f"{OK} Configuration deleted.")
     return 0
 
 
 async def doctor(_args):
     cfg = config.load()
     checks = [
-        ("Claude Code installé", plugin.claude_available()),
-        ("Sessions Claude lisibles", claude.SESSIONS_DIR.exists()),
-        ("Plugin quota installé", plugin.is_installed()),
-        ("Quota reçu", claude.read_quota() is not None),
-        ("Appairé", bool(cfg.get("host_id"))),
-        ("Démarrage automatique", service.installed()),
-        ("Service en marche", service.is_active()),
+        ("Claude Code installed", plugin.claude_available()),
+        ("Claude sessions readable", claude.SESSIONS_DIR.exists()),
+        ("Quota plugin installed", plugin.is_installed()),
+        ("Quota received", claude.read_quota() is not None),
+        ("Paired", bool(cfg.get("host_id"))),
+        ("Autostart", service.installed()),
+        ("Service running", service.is_active()),
     ]
     ports = device.usb_ports()
     if ports:
-        checks.append(("Port USB accessible", all(os.access(p, os.R_OK | os.W_OK) for p in ports)))
+        checks.append(("USB port accessible", all(os.access(p, os.R_OK | os.W_OK) for p in ports)))
     st = await daemon.ask("@status")
-    checks.append(("Clawd connecté", bool(st and st.get("connected"))))
+    checks.append(("Clawd connected", bool(st and st.get("connected"))))
     for label, good in checks:
         print(f"  {OK if good else KO} {label}")
     hints = {
-        "Appairé": "lance « clawd setup »",
-        "Plugin quota installé": "relance « clawd setup » et accepte le plugin",
-        "Quota reçu": "ouvre une session Claude et envoie un message",
-        "Service en marche": "« clawd setup » ou « clawd run »",
-        "Clawd connecté": "Clawd allumé ? Bluetooth activé ?",
-        "Port USB accessible": "ajoute-toi au groupe dialout (ou uucp) puis reconnecte-toi",
+        "Paired": "run `clawd setup`",
+        "Quota plugin installed": "run `clawd setup` again and accept the plugin",
+        "Quota received": "open a new Claude session and send a message",
+        "Service running": "`clawd setup` or `clawd run`",
+        "Clawd connected": "is Clawd on? Is Bluetooth enabled?",
+        "USB port accessible": "add yourself to the dialout (or uucp) group, then log in again",
     }
     for label, good in checks:
         if not good and label in hints:
-            print(f"  → {label} : {hints[label]}")
+            print(f"  → {label}: {hints[label]}")
     return 0
 
 
 def main():
-    p = argparse.ArgumentParser(prog="clawd", description="Clawd, le compagnon de bureau de Claude Code.")
+    p = argparse.ArgumentParser(prog="clawd", description="Clawd, the desk buddy for Claude Code.")
     p.add_argument("--version", action="version", version=f"clawd {__version__}")
-    sub = p.add_subparsers(dest="cmd", metavar="commande")
-    sub.add_parser("setup", help="installation et appairage, pas à pas")
-    sub.add_parser("run", help="le service en fond (lancé automatiquement)")
-    sub.add_parser("status", help="ce que Clawd affiche et pourquoi")
-    pc = sub.add_parser("config", help="voir ou changer les réglages")
+    sub = p.add_subparsers(dest="cmd", metavar="command")
+    sub.add_parser("setup", help="step-by-step setup and pairing")
+    sub.add_parser("run", help="the background service (started automatically)")
+    sub.add_parser("status", help="what Clawd shows and why")
+    pc = sub.add_parser("config", help="show or change settings")
     pc.add_argument("key", nargs="?")
     pc.add_argument("value", nargs="?")
-    sub.add_parser("demo", help="fait défiler les états")
-    sub.add_parser("reset", help="réinitialisation d'usine (USB seulement)")
-    sub.add_parser("doctor", help="diagnostic")
-    sub.add_parser("uninstall", help="tout retirer de cet ordinateur")
+    sub.add_parser("demo", help="cycle through the states")
+    sub.add_parser("reset", help="factory reset (USB only)")
+    sub.add_parser("doctor", help="diagnostics")
+    sub.add_parser("uninstall", help="remove everything from this computer")
     args = p.parse_args()
     if args.cmd == "run":
         sys.exit(daemon.run())
@@ -428,5 +422,5 @@ def main():
     try:
         sys.exit(asyncio.run(handlers[args.cmd](args)))
     except (KeyboardInterrupt, Abort):
-        print("\nAnnulé.")
+        print("\nCancelled.")
         sys.exit(130)

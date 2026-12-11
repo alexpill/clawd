@@ -1,4 +1,4 @@
-"""Démarrage automatique de `clawd run` : systemd (Linux), launchd (macOS), ou Nix."""
+"""Autostart for `clawd run`: systemd (Linux), launchd (macOS), or Nix."""
 import os
 import platform
 import shutil
@@ -22,11 +22,11 @@ def _file():
     return {"systemd": SYSTEMD_UNIT, "launchd": LAUNCHD_PLIST}.get(kind())
 
 
-MARKER = "CLAWD_MANAGED_BY"  # posé par le module home-manager du flake
+MARKER = "CLAWD_MANAGED_BY"  # set by the flake's home-manager module
 
 
 def nix_managed():
-    """Service déclaré par home-manager ou NixOS (pas par `clawd setup`)."""
+    """Service declared by home-manager or NixOS (not by `clawd setup`)."""
     f = _file()
     if f and f.exists():
         if f.is_symlink() and str(f.resolve()).startswith("/nix/store"):
@@ -49,10 +49,10 @@ def installed():
 
 
 def executable():
-    """Chemin durable de la commande clawd, pour le service ; None sinon.
+    """A lasting path to the clawd command, for the service; None otherwise.
 
-    Un chemin direct dans /nix/store (shell `nix develop`, `nix run`) peut
-    disparaître au prochain ménage de Nix : on préfère un profil."""
+    A bare /nix/store path (`nix develop` shell, `nix run`) can vanish at the
+    next Nix garbage collection, so a profile path is preferred."""
     user = os.environ.get("USER", "")
     candidates = [
         Path.home() / ".nix-profile/bin/clawd",
@@ -86,13 +86,13 @@ def is_active():
 def install():
     exe = executable()
     if not exe:
-        return False, ("clawd n'est pas installé durablement ; "
-                       "fais d'abord : nix profile add github:alexpill/clawd#clawd")
+        return False, ("clawd is not installed permanently; "
+                       "first run: nix profile add github:alexpill/clawd#clawd")
     k = kind()
     if k == "systemd":
         SYSTEMD_UNIT.parent.mkdir(parents=True, exist_ok=True)
         SYSTEMD_UNIT.write_text(
-            "[Unit]\nDescription=Clawd, compagnon de bureau pour Claude Code\n\n"
+            "[Unit]\nDescription=Clawd, desk buddy for Claude Code\n\n"
             f"[Service]\nExecStart={exe} run\nRestart=always\nRestartSec=5\n\n"
             "[Install]\nWantedBy=default.target\n")
         _run("systemctl", "--user", "daemon-reload")
@@ -114,7 +114,7 @@ def install():
         _run("launchctl", "bootout", f"gui/{os.getuid()}/{LABEL}")
         r = _run("launchctl", "bootstrap", f"gui/{os.getuid()}", str(LAUNCHD_PLIST))
         return r.returncode == 0, r.stderr.strip()
-    return False, "ni systemd ni launchd sur ce système"
+    return False, "neither systemd nor launchd on this system"
 
 
 def stop():
@@ -135,7 +135,7 @@ def start():
 
 def uninstall():
     if nix_managed():
-        return False, "géré par ta config Nix : retire-le de là"
+        return False, "managed by your Nix config: remove it there"
     k = kind()
     if k == "systemd":
         _run("systemctl", "--user", "disable", "--now", "clawd.service")

@@ -1,6 +1,6 @@
-// Test écran ST7789 1.54" 240x240 (8 broches, avec CS) sur ESP32-C3 Super Mini
-// Librairies (Gestionnaire de bibliothèques Arduino) : "Adafruit ST7735 and ST7789 Library" + "Adafruit GFX Library"
-// Carte : "ESP32C3 Dev Module", Outils > USB CDC On Boot : Enabled
+// ST7789 1.54" 240x240 screen test (8 pins, with CS) on an ESP32-C3 Super Mini
+// Libraries (Arduino Library Manager): "Adafruit ST7735 and ST7789 Library" + "Adafruit GFX Library"
+// Board: "ESP32C3 Dev Module", Tools > USB CDC On Boot: Enabled
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
@@ -40,7 +40,7 @@ void setup() {
 }
 
 void loop() {
-  // clignement des yeux
+  // blink
   delay(2500);
   tft.fillRect(60, 80, 30, 50, ST77XX_BLACK);
   tft.fillRect(150, 80, 30, 50, ST77XX_BLACK);
