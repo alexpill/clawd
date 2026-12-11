@@ -110,6 +110,7 @@ class Daemon:
         config.SOCKET.chmod(0o600)
         log("clawd started, looking for", self.cfg.get("name", "Clawd"))
         backoff = 5
+        usb_logged = None
         async with server:
             while True:
                 if not self.clawd:
@@ -122,6 +123,9 @@ class Daemon:
                         self.clawd = await device.connect(self.cfg)
                     except Exception as e:
                         log("cannot connect:", e)
+                    if device.usb_problem and device.usb_problem != usb_logged:
+                        log("USB:", device.usb_problem)
+                    usb_logged = device.usb_problem
                     if not self.clawd:
                         await asyncio.sleep(backoff)
                         backoff = min(60, backoff * 2)

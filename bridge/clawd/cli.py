@@ -73,6 +73,9 @@ async def find_any():
     c = await device.find_usb()
     if c:
         return c
+    if device.usb_problem:
+        print(f"{KO} Clawd seems plugged in but does not answer over USB:")
+        print(f"  {device.usb_problem}")
     print(f"{DOT} Not on USB. Looking over Bluetooth (10 s)…")
     found = await device.scan_ble(10)
     if not found:

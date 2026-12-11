@@ -203,19 +203,30 @@ def usb_ports():
     return sorted(p for pat in USB_PATTERNS for p in glob.glob(pat))
 
 
+# Why the last USB search found no Clawd although a port was there (None if
+# there was no port or it worked): shown by `clawd setup` and the service log.
+usb_problem = None
+
+
 async def find_usb():
     """The first Clawd plugged in over USB, or None."""
+    global usb_problem
+    problems = []
     for path in usb_ports():
         try:
             link = await UsbLink.open(path)
-        except Exception:
+        except Exception as e:
+            problems.append(f"{path}: cannot open ({e})")
             continue
         clawd = Clawd(link)
         try:
             await clawd.hello()
+            usb_problem = None
             return clawd
-        except Exception:
+        except Exception as e:
+            problems.append(f"{path}: no answer to hello ({e or type(e).__name__})")
             await link.close()
+    usb_problem = "; ".join(problems) or None
     return None
 
 
@@ -244,10 +255,12 @@ async def open_ble(device):
 
 async def connect(cfg, allow_ble=True, ble_timeout=8.0):
     """Connect to the paired Clawd (USB first, then Bluetooth) and authenticate."""
+    global usb_problem
     clawd = await find_usb()
     if clawd:
         if cfg.get("host_id") and await clawd.auth(cfg["host_id"], cfg["key"]):
             return clawd
+        usb_problem = f"{clawd.link.label}: Clawd does not know this computer (run clawd setup)"
         await clawd.close()
     if not allow_ble or not cfg.get("host_id"):
         return None
