@@ -3,3 +3,5 @@
 result
 upstream/
 docs/guide/*.html
+__pycache__/
+*.pyc
