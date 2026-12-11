@@ -230,7 +230,10 @@ async def setup(_args):
             print("  A small Claude Code plugin reads the quota Claude already receives and writes it")
             print("  to ~/.claude/clawd/quota.json. No network, no credentials.")
             if ask_yes("Install the plugin?"):
-                ok, err = plugin.install()
+                try:
+                    ok, err = plugin.install()
+                except OSError as e:
+                    ok, err = False, str(e)
                 print(f"{OK} Plugin installed (active in new Claude sessions)." if ok
                       else f"{KO} Failed: {err}")
             else:

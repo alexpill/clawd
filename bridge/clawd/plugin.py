@@ -1,4 +1,5 @@
 """The `clawd` Claude Code plugin, which writes the 5-hour quota for `clawd run`."""
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,6 +20,20 @@ def _claude(*args):
     return subprocess.run(["claude", "plugin", *args], capture_output=True, text=True)
 
 
+def _make_writable(path):
+    # Copies from the read-only Nix store keep their read-only modes.
+    for root, _dirs, files in os.walk(path):
+        os.chmod(root, 0o755)
+        for f in files:
+            os.chmod(os.path.join(root, f), 0o644)
+
+
+def _remove(path):
+    if path.exists():
+        _make_writable(path)
+        shutil.rmtree(path)
+
+
 def is_installed():
     if not claude_available():
         return False
@@ -28,9 +43,9 @@ def is_installed():
 def install():
     if not claude_available():
         return False, "claude command not found"
-    if INSTALLED.exists():
-        shutil.rmtree(INSTALLED)
+    _remove(INSTALLED)
     shutil.copytree(SOURCE, INSTALLED)
+    _make_writable(INSTALLED)
     r = _claude("marketplace", "add", str(INSTALLED))
     if r.returncode != 0 and "already" not in (r.stderr + r.stdout).lower():
         return False, (r.stderr or r.stdout).strip()
@@ -46,4 +61,7 @@ def uninstall():
         return
     _claude("uninstall", PLUGIN_ID)
     _claude("marketplace", "remove", "clawd")
-    shutil.rmtree(INSTALLED, ignore_errors=True)
+    try:
+        _remove(INSTALLED)
+    except OSError:
+        pass
