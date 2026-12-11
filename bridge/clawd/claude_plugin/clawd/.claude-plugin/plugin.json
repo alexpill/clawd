@@ -1,0 +1,6 @@
+{
+  "name": "clawd",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Donne à Clawd, le compagnon de bureau, le quota Claude sur 5 h."
+}

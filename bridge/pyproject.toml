@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clawd"
+version = "0.2.0"
+description = "Clawd, le compagnon de bureau de Claude Code"
+requires-python = ">=3.10"
+dependencies = ["pyserial", "bleak"]
+
+[project.scripts]
+clawd = "clawd.cli:main"
+
+[tool.setuptools]
+packages = ["clawd"]
+
+[tool.setuptools.package-data]
+clawd = ["claude_plugin/**/*", "claude_plugin/.claude-plugin/*", "claude_plugin/clawd/.claude-plugin/*"]

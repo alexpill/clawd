@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Têtes de Clawd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier de jouet, complice, concret ; on choisit une tête pour un cadeau
+   IDEA: la planche de design d'un petit jouet imprimé en 3D, posé sur le bureau
+   PICTURE: le boîtier Clawd orange de face, écran vivant qui joue les états en vrai pixel
+   COLOUR+TYPE: orange PLA dominant, nuit chaude en soutien, crème en accent ; Silkscreen + Inter
+   LAYOUT: boîtier + commandes côte à côte, planche des 5 états, trois fiches et la reco */
+:root{color-scheme:light dark;--bg:light-dark(#f3ede4,#16120f);--ink:light-dark(#1b1511,#f1e9de);--mute:light-dark(#6f6457,#a99b8a);--card:light-dark(#fffaf3,#211b16);--line:light-dark(#e0d5c6,#3a3029);--pla:#e9772e;--pla2:#c9601f;--acc:#e9772e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Silkscreen,Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0;letter-spacing:.01em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-bottom:16px}h3{font-size:20px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:64ch;margin:12px 0 0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-weight:600;text-align:left}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--pla);border-color:var(--pla);color:#1b1511}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:26px;align-items:center}
+.desk{background:linear-gradient(180deg,#2a211b 0 72%,#3b2b20 72% 100%);border-radius:22px;padding:clamp(16px,4vw,40px) clamp(12px,3vw,32px) 0;overflow:hidden}
+.case{position:relative;width:min(100%,460px);margin:0 auto;aspect-ratio:400/350}
+.case svg{position:absolute;inset:0;width:100%;height:100%}
+.case canvas{position:absolute;left:30%;top:22.86%;width:40%;height:45.71%;image-rendering:pixelated;border-radius:2px}
+.ctl{display:grid;gap:18px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{text-align:center;padding:6px 8px;line-height:1.2}
+.seg small{display:block;font-weight:500;font-size:13px;opacity:.75}
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lab{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+input[type=range]{flex:1;accent-color:var(--pla);min-height:44px}
+.row b{font-variant-numeric:tabular-nums;width:4ch;text-align:right}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--pla)}
+.say{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:0;color:var(--mute)}
+.say b{color:var(--ink)}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.mini{text-align:center}
+.mini .fr{background:var(--pla);padding:10px;border-radius:6px;box-shadow:inset 0 -5px 0 var(--pla2)}
+.mini canvas{width:100%;aspect-ratio:1;display:block;image-rendering:pixelated;background:#000;border:3px solid #0d0b0a}
+.mini p{margin:8px 0 0;font-weight:600;font-size:15px}
+.mini span{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.wk{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wk button{display:block;width:100%;padding:0;border:0;background:none;text-align:center;min-height:0}
+.wk button .fr{transition:box-shadow .2s}
+.wk button[aria-pressed=true] .fr{box-shadow:inset 0 -5px 0 var(--pla2),0 0 0 4px var(--ink)}
+.wk button[aria-pressed=true] p::after{content:" · choisi";color:var(--pla)}
+@media(max-width:900px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card p{margin:0}.card ul{margin:0;padding-left:18px;color:var(--mute)}
+.card.pick{border-color:var(--pla);box-shadow:0 0 0 2px var(--pla)}
+.tag{align-self:flex-start;background:var(--pla);color:#1b1511;font:700 13px Silkscreen,sans-serif;padding:4px 10px;border-radius:6px}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:0;padding:0;list-style:none}
+.notes li{border-top:1.5px solid var(--line);padding-top:12px}
+.notes b{display:block;margin-bottom:2px}
+.small{color:var(--mute);font-size:14px;margin-top:10px}
+@media(max-width:900px){.stage,.cards{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.notes{grid-template-columns:minmax(0,1fr)}.seg small{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>Trois têtes pour Clawd</h1>
+  <p class="lede">Le boîtier imprimé en orange, l'écran 240×240 dedans, et trois styles pour dire à ton collègue ce que fait son Claude. Tout est dessiné comme sur le vrai écran : vrais pixels, mouvements par crans de 4 px pour rester raccord avec le boîtier en blocs.</p>
+  <div class="stage">
+    <div class="desk"><div class="case">
+      <svg viewBox="0 0 400 350" aria-hidden="true">
+        <rect x="70" y="318" width="260" height="14" rx="7" fill="#000" opacity=".35"/>
+        <rect x="40" y="128" width="34" height="86" fill="#c9601f"/><rect x="326" y="128" width="34" height="86" fill="#c9601f"/>
+        <rect x="40" y="128" width="34" height="8" fill="#f08a45"/><rect x="326" y="128" width="34" height="8" fill="#f08a45"/>
+        <rect x="74" y="262" width="40" height="62" fill="#c9601f"/><rect x="134" y="262" width="34" height="62" fill="#d96a26"/>
+        <rect x="232" y="262" width="34" height="62" fill="#d96a26"/><rect x="286" y="262" width="40" height="62" fill="#c9601f"/>
+        <rect x="74" y="20" width="252" height="262" fill="#e9772e"/>
+        <rect x="74" y="20" width="252" height="10" fill="#f59152"/>
+        <rect x="74" y="274" width="252" height="8" fill="#c9601f"/>
+        <rect x="112" y="72" width="176" height="176" rx="4" fill="#0d0b0a"/>
+      </svg>
+      <canvas id="big" width="240" height="240" role="img" aria-label="Écran de Clawd animé"></canvas>
+    </div></div>
+    <div class="ctl">
+      <div><div class="lab">Style</div><div class="seg" id="dirs"></div></div>
+      <div><div class="lab">État de Claude</div><div class="states" id="sts"></div></div>
+      <div><div class="lab">Quota sur 5 h</div><div class="row"><input type="range" id="q" min="0" max="100" value="42" aria-label="Quota utilisé"><b id="qv">42%</b></div></div>
+      <label class="chk"><input type="checkbox" id="auto" checked>Faire défiler les états tout seul</label>
+      <p class="say" id="say"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>« Travaille » : quatre idées</h2>
+  <p class="lede" style="margin:-6px 0 18px">Clique sur celle que tu préfères : elle passe dans le grand aperçu et sur la planche.</p>
+  <div class="strip wk" id="wk"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="ph">Les cinq états</h2>
+  <div class="strip" id="strip"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Les trois styles</h2>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Ce qui vaut pour les trois</h2>
+  <ul class="notes">
+    <li><b>L'écran se fond dans le boîtier</b>Le fond d'écran doit avoir la couleur de ton PLA. Le firmware aura une mire de couleurs à poser à côté du boîtier pour régler l'orange à l'œil.</li>
+    <li><b>Grille de 4 px, mouvements par crans</b>Les yeux sautent de 4 px en 4 px au lieu de glisser. C'est plus « jouet », et cohérent avec les marches du boîtier.</li>
+    <li><b>Zéro scintillement</b>Chaque image est dessinée en mémoire puis envoyée d'un coup, à environ 25 images par seconde. L'original effaçait tout l'écran à chaque image.</li>
+    <li><b>Police pixel avec accents</b>Silkscreen convertie pour l'écran : « Réfléchit », « À toi » s'affichent correctement, contrairement à la police par défaut.</li>
+    <li><b>Il dort pour de vrai</b>Quand le PC est absent, le rétroéclairage baisse. La nuit en open space, il ne fait pas phare.</li>
+    <li><b>Le quota ne crie que quand il faut</b>Discret sous 80 %, il passe en alerte au-dessus. Si l'info est indisponible, la barre disparaît sans rien casser.</li>
+  </ul>
+  <p class="small">Maquette interactive : les animations sont fidèles à ce que l'écran peut afficher, mais la couleur exacte dépendra de ton écran et de ton filament.</p>
+</div></section>
+
+<script>
+{
+const DIRS=[
+ {id:'A',name:'Pixel pur',sub:'que des yeux',say:'<b>Pixel pur.</b> Clawd n\'a que ses yeux, l\'écran se confond avec le corps orange. Les états passent par le regard et quelques accessoires pixel : étoile qui tourne, bulle « ? », étincelles, « z ».'},
+ {id:'B',name:'Console',sub:'visage + infos',say:'<b>Console.</b> Le haut reste le visage, le bas devient une mini console façon Claude Code : verbe du moment, chrono, quota en chiffres.'},
+ {id:'C',name:'Humeurs',sub:'l\'écran change',say:'<b>Humeurs.</b> Tout l\'écran change de couleur : crème quand il t\'attend, nuit quand il dort, confettis quand c\'est fini. Ça se voit du coin de l\'œil.'}];
+const ST=[
+ {id:'idle',name:'Repos',sub:'rien en cours'},
+ {id:'working',name:'Travaille',sub:'Claude bosse'},
+ {id:'waiting',name:'Attend',sub:'une réponse de toi'},
+ {id:'done',name:'Fini',sub:'à toi de jouer'},
+ {id:'sleep',name:'Dodo',sub:'PC absent'}];
+const VERBS=['Cogite','Mijote','Bricole','Pianote','Rumine','Turbine','Phosphore'];
+const P={bg:'#e2763a',ink:'#17110d',cream:'#f2ece2',dark:'#15110e',deep:'#b9561f',hot:'#fff4e6'};
+const q4=v=>Math.round(v/4)*4;
+let dir='A',st='working',quota=42,auto=true,t0=performance.now(),since=t0,lastAuto=t0;
+const $=id=>document.getElementById(id);
+
+function blinkH(t,per,off){const ph=(t+off)%per;if(ph>=200)return 64;return[44,20,8,20,44][Math.floor(ph/40)]}
+function eyes(c,{dx=0,dy=0,h=64,y=64,col=P.ink}){h=Math.max(8,q4(h));const cy=y+32+q4(dy);c.fillStyle=col;c.fillRect(32+q4(dx),cy-h/2,32,h);c.fillRect(176+q4(dx),cy-h/2,32,h)}
+function chev(c,x,y,flip,col){c.fillStyle=col;for(let r=0;r<7;r++){let k=r<=3?r:6-r;if(flip)k=3-k;c.fillRect(x+k*8,y+r*8,16,8)}}
+const SP=[[0,0,0],[1,1,0],[2,0,1],[2,1,1],[3,1,1],[2,1,1],[2,0,1],[1,1,0]];
+function spin(c,cx,cy,t,col,b=6){const[R,o,d]=SP[Math.floor(t/110)%SP.length];c.fillStyle=col;const f=(i,j)=>c.fillRect(cx-b/2+i*b,cy-b/2+j*b,b,b);f(0,0);for(let r=1;r<=R;r++){if(o){f(r,0);f(-r,0);f(0,r);f(0,-r)}if(d&&r<R){f(r,r);f(-r,r);f(r,-r);f(-r,-r)}}}
+function txt(c,s,x,y,sz,col,al='left'){c.font=`700 ${sz}px Silkscreen`;c.fillStyle=col;c.textAlign=al;c.textBaseline='alphabetic';c.fillText(s,x,y)}
+function spark(c,x,y,r,col){c.fillStyle=col;c.fillRect(x-2,y-2,4,4);for(let i=1;i<=r;i++){c.fillRect(x-2+i*4,y-2,4,4);c.fillRect(x-2-i*4,y-2,4,4);c.fillRect(x-2,y-2+i*4,4,4);c.fillRect(x-2,y-2-i*4,4,4)}}
+function bubble(c,x,y,col,ink){c.fillStyle=col;c.fillRect(x,y,52,44);c.fillRect(x+4,y-4,44,52);c.fillRect(x+8,y+48,8,8);c.fillRect(x+4,y+56,4,4);txt(c,'?',x+26,y+36,30,ink,'center')}
+function zzz(c,t,col){for(let i=0;i<3;i++){const p=((t/2600)+i/3)%1;txt(c,'z',q4(168+p*36),q4(78-p*56),q4(12+p*16),col)}}
+function blocks(c,pct,y,off,on,lab){const n=Math.round(pct/10),hot=pct>=80;for(let i=0;i<10;i++){c.fillStyle=i<n?(hot?P.hot:on):off;c.fillRect(16+i*16,y,12,8)}txt(c,pct+'%',224,y+8,12,hot?P.hot:lab,'right')}
+function rnd(n){n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);return((n^n>>>16)>>>0)/4294967296}
+const WV=[
+ {id:'code',name:'Lit le code',sub:'des lignes défilent, ses yeux suivent'},
+ {id:'keys',name:'Tape',sub:'un petit clavier qui crépite'},
+ {id:'think',name:'Réfléchit',sub:'bulle de pensée avec l\'étoile'},
+ {id:'star',name:'Yeux étoiles',sub:'ses yeux deviennent l\'étoile ✻'}];
+let wv='code';
+function working(c,v,t,e,ey,ink){
+  if(v==='code'){const ph=t%1400;eyes(c,{dx:-10+20*Math.min(1,ph/1100),dy:6,h:Math.min(52,blinkH(t,5100,700)),y:ey-8,col:ink});
+    const n0=Math.floor(t/420);for(let k=0;k<5;k++){const n=n0+k,y=146+k*12;let x=24+Math.floor(rnd(n*7)*4)*12;const parts=1+Math.floor(rnd(n*3)*3);
+      for(let p=0;p<parts;p++){const w=q4(16+rnd(n*11+p)*44);if(x+w>216)break;c.fillStyle=[P.ink,P.deep,P.hot][Math.floor(rnd(n*5+p)*3)];c.fillRect(x,y,w,6);x+=w+8}}
+    if(Math.floor(t/400)%2){c.fillStyle=P.ink;c.fillRect(24,146+4*12,8,6)}}
+  else if(v==='keys'){eyes(c,{dy:10,h:Math.min(48,blinkH(t,4700,300)),y:ey-8,col:ink});const tick=Math.floor(t/90);
+    for(let r=0;r<3;r++)for(let k=0;k<10-r;k++){const down=[0,1].some(j=>Math.floor(rnd(tick*2+j)*27)===r*10+k);c.fillStyle=down?P.hot:P.deep;c.fillRect(32+r*8+k*18,158+r*16+(down?2:0),14,10)}}
+  else if(v==='think'){eyes(c,{dx:8,dy:-8,h:Math.min(60,blinkH(t,4300,1200)),y:ey+8,col:ink});c.fillStyle=P.cream;c.fillRect(140,54,8,8);c.fillRect(152,40,12,12);
+    c.fillRect(164,4,64,40);c.fillRect(160,8,72,32);spin(c,196,24,t,P.ink,5)}
+  else{const b=10,cx=[48,192],cy=ey+32;cx.forEach(x=>spin(c,x,cy,t,ink,b))}
+}
+const CONF=Array.from({length:22},(_,i)=>({x:(i*53)%232,s:.05+((i*37)%9)/120,o:(i*71)%240,c:[P.cream,P.ink,'#f4c04e',P.deep][i%4]}));
+function fmt(ms){const s=Math.floor(ms/1000);return s<60?s+'s':Math.floor(s/60)+'m'+String(s%60).padStart(2,'0')}
+
+function draw(c,d,s,t,e,pct){
+  c.imageSmoothingEnabled=false;
+  const C=d==='C';
+  let bg=P.bg;if(C){bg=s==='waiting'?P.cream:s==='sleep'?P.dark:s==='working'?'#d86c31':P.bg}
+  c.fillStyle=bg;c.fillRect(0,0,240,240);
+  const ey=d==='B'?36:60, ink=C&&s==='sleep'?P.bg:P.ink;
+  if(s==='idle'){const g=Math.floor(t/5200)%3,ph=t%5200;const dx=ph>2600&&ph<3600?[-12,12,0][g]:0;eyes(c,{dx,h:blinkH(t,3700,0),y:ey,col:ink})}
+  else if(s==='working'){if(d==='B'){eyes(c,{dx:10*Math.sin(t/700),dy:-4,h:Math.min(56,blinkH(t,4300,900)),y:ey,col:ink})}else working(c,wv,t,e,ey,ink)}
+  else if(s==='waiting'){eyes(c,{dy:-Math.abs(Math.sin(t/260))*6,h:Math.min(blinkH(t,2200,0),blinkH(t,2200,260)),y:ey,col:ink});bubble(c,180,ey-50+q4(Math.abs(Math.sin(t/300))*-6),C?P.ink:P.cream,C?P.cream:P.ink);if(C){const w=4+q4(Math.abs(Math.sin(t/400))*8);c.fillStyle=P.bg;c.fillRect(0,0,240,w);c.fillRect(0,240-w,240,w);c.fillRect(0,0,w,240);c.fillRect(240-w,0,w,240)}}
+  else if(s==='done'){const k=Math.max(0,1-e/2400),dy=-q4(Math.abs(Math.sin(e/150))*12*k);chev(c,28,ey+4+dy,false,ink);chev(c,172,ey+4+dy,true,ink);
+    if(C){for(const p of CONF){const y=q4((p.o+e*p.s)%260)-16;c.fillStyle=p.c;c.fillRect(p.x,y,8,8)}}else{[[118,ey+8,0],[100,ey+58,500],[150,ey+88,1000],[206,ey-14,1500]].forEach(([x,y,o])=>spark(c,x,y,[0,1,2,1,0,0][Math.floor((t+o)/140)%6],P.hot))}}
+  else{eyes(c,{h:8,dy:12,y:ey,col:ink});zzz(c,t,C?P.bg:P.ink)}
+  if(d==='B'){c.fillStyle=P.dark;c.fillRect(0,164,240,76);c.fillStyle=P.bg;c.fillRect(0,164,240,4);
+    let a='',col=P.cream;
+    if(s==='working'){spin(c,22,190,t,P.bg,4);a=VERBS[Math.floor(e/2600)%VERBS.length]+'...';txt(c,fmt(e),226,196,12,'#a99b8a','right')}
+    else if(s==='waiting'){a=Math.floor(t/500)%2?'? A toi !':'? À toi !';col=P.bg}
+    else if(s==='done'){a='✓ Fini en '+fmt(e+192000)}
+    else if(s==='sleep'){a='zzz  PC absent';col='#a99b8a'}else a='Prêt';
+    txt(c,a,s==='working'?40:14,196,14,col);
+    if(s!=='sleep'){txt(c,'5h',14,226,12,'#a99b8a');const n=Math.round(pct/10);for(let i=0;i<10;i++){c.fillStyle=i<n?(pct>=80?P.hot:P.bg):'#3a3029';c.fillRect(44+i*14,214,10,12)}txt(c,pct+'%',226,226,12,P.cream,'right')}}
+  else if(s!=='sleep'){const cr=C&&s==='waiting';blocks(c,pct,220,cr?'#ddd3c6':'#c9652d',cr?P.ink:'#5a2810',cr?P.ink:'#5a2810')}
+  if(s==='sleep'&&!C){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,0,240,240)}
+}
+
+$('dirs').innerHTML=DIRS.map(d=>`<button data-d="${d.id}">${d.id} · ${d.name}<small>${d.sub}</small></button>`).join('');
+$('sts').innerHTML=ST.map(s=>`<button data-s="${s.id}">${s.name}<br><span style="font-weight:400;font-size:13px;opacity:.75">${s.sub}</span></button>`).join('');
+$('wk').innerHTML=WV.map(w=>`<button class="mini" data-w="${w.id}"><div class="fr"><canvas width="240" height="240" data-wc="${w.id}"></canvas></div><p>${w.name}<span>${w.sub}</span></p></button>`).join('');
+$('wk').onclick=e=>{const b=e.target.closest('button');if(b){wv=b.dataset.w;dir='A';st='working';since=performance.now();auto=false;$('auto').checked=false;sync()}};
+$('strip').innerHTML=ST.map(s=>`<div class="mini"><div class="fr"><canvas width="240" height="240" data-m="${s.id}"></canvas></div><p>${s.name}<span>${s.sub}</span></p></div>`).join('');
+$('cards').innerHTML=[
+ ['A','Pixel pur','Le plus fidèle au boîtier : on oublie l\'écran, Clawd a juste des yeux.',['Très mignon, discret en open space','Lisible de loin, aucun texte','Chrono et quota en chiffres absents']],
+ ['B','Console','Visage en haut, mini terminal Claude Code en bas.',['Le plus informatif : verbe, chrono, quota en %','Texte petit à plus d\'un mètre','Casse un peu l\'illusion du visage']],
+ ['C','Humeurs','La couleur de tout l\'écran dit l\'état.',['« Il t\'attend » se voit sans regarder','Confettis quand c\'est fini','Le crème tranche avec le boîtier (voulu)']]
+].map(([id,n,p,l])=>`<div class="card${id==='A'?' pick':''}">${id==='A'?'<span class="tag">Ma reco : A + crème de C</span>':''}<h3>${id} · ${n}</h3><p>${p}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')+'';
+document.querySelector('.cards').insertAdjacentHTML('afterend','<p class="say" style="margin-top:18px"><b>Pourquoi ce mélange.</b> A garde le charme du jouet le reste du temps. Mais « il t\'attend » est le seul état qu\'il faut remarquer sans regarder : là, le passage au crème de C fait le travail. Et si ton collègue aime les chiffres, on garde B en mode alternatif, accessible par une commande.</p>');
+
+function sync(){document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===wv));document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dir));document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st));$('say').innerHTML=DIRS.find(d=>d.id===dir).say;$('ph').textContent='Les cinq états, style '+DIRS.find(d=>d.id===dir).name}
+$('dirs').onclick=e=>{const b=e.target.closest('button');if(b){dir=b.dataset.d;sync()}};
+$('sts').onclick=e=>{const b=e.target.closest('button');if(b){st=b.dataset.s;since=performance.now();auto=false;$('auto').checked=false;sync()}};
+$('auto').onchange=e=>{auto=e.target.checked;lastAuto=performance.now()};
+$('q').oninput=e=>{quota=+e.target.value;$('qv').textContent=quota+'%'};
+
+const big=$('big').getContext('2d'),minis=[...document.querySelectorAll('[data-m]')].map(cv=>({c:cv.getContext('2d'),s:cv.dataset.m}));
+const wks=[...document.querySelectorAll('[data-wc]')].map(cv=>({c:cv.getContext('2d'),v:cv.dataset.wc}));
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now){
+  if(auto&&now-lastAuto>4200){const i=(ST.findIndex(x=>x.id===st)+1)%ST.length;st=ST[i].id;since=now;lastAuto=now;sync()}
+  const t=still?1500:now-t0;
+  draw(big,dir,st,t,still?600:now-since,quota);
+  for(const m of minis)draw(m.c,dir,m.s,t,still?600:(now-t0)%6000,quota);
+  for(const w of wks){const keep=wv;wv=w.v;draw(w.c,'A','working',t,0,quota);wv=keep}
+  requestAnimationFrame(frame);
+}
+sync();
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+</body>
+</html>

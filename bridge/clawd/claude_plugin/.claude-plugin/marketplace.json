@@ -1,0 +1,11 @@
+{
+  "name": "clawd",
+  "owner": { "name": "Clawd" },
+  "plugins": [
+    {
+      "name": "clawd",
+      "source": "./clawd",
+      "description": "Donne à Clawd, le compagnon de bureau, le quota Claude sur 5 h."
+    }
+  ]
+}
