@@ -236,11 +236,23 @@ def build(screen_path, res=(1920, 1080), samples=64):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
+    # CLAWD_DEVICE=OPTIX|CUDA|HIP|METAL renders on the GPU; anything else (or none found) stays on the CPU.
+    gpu = os.environ.get("CLAWD_DEVICE", "").upper()
+    if gpu and gpu != "CPU":
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = gpu
+        prefs.get_devices()
+        devs = [d for d in prefs.devices if d.type == gpu]
+        for d in prefs.devices:
+            d.use = d in devs
+        if devs:
+            sc.cycles.device = "GPU"
+        print("cycles device:", sc.cycles.device, [d.name for d in devs], flush=True)
     sc.cycles.samples = samples
     sc.cycles.use_adaptive_sampling = True
     sc.cycles.adaptive_threshold = 0.04
     sc.cycles.use_denoising = True
-    sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    sc.cycles.denoiser = "OPTIX" if sc.cycles.device == "GPU" and gpu == "OPTIX" else "OPENIMAGEDENOISE"
     sc.cycles.max_bounces = 4
     sc.cycles.glossy_bounces = 3
     sc.cycles.transmission_bounces = 2

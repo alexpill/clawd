@@ -10,5 +10,5 @@ for s in boot hero working waiting done quota sleep outro; do
   $PY shots.py $s $OUT/frames/$s $W $H $N > $OUT/log_$s.txt 2>&1 || { tail -5 $OUT/log_$s.txt; exit 1; }
   echo "shot $s done $(date +%T)"
 done
-python3 post.py fr $OUT/frames clawd-promo-fr.mp4
-python3 post.py en $OUT/frames clawd-promo-en.mp4
+${POST_PY:-$PY} post.py fr $OUT/frames clawd-promo-fr.mp4
+${POST_PY:-$PY} post.py en $OUT/frames clawd-promo-en.mp4

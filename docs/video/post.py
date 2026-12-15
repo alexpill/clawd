@@ -2,6 +2,7 @@
 
     python3 post.py <fr|en> <render_dir> <out.mp4> [W H]
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -12,10 +13,12 @@ FPS = 24
 ORDER = ["boot", "hero", "working", "waiting", "done", "quota", "sleep", "outro"]
 XF = 8  # crossfade frames
 
-F = "/usr/share/fonts/opentype/inter/"
-MONO = "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf"
+# Font folders: Debian/Ubuntu packages by default, or CLAWD_INTER / CLAWD_MONO (e.g. a Nix store path's share/fonts/truetype).
+F = os.environ.get("CLAWD_INTER", "/usr/share/fonts/opentype/inter/").rstrip("/") + "/"
+MONO_DIR = Path(os.environ.get("CLAWD_MONO", "/usr/share/fonts/truetype/jetbrains-mono"))
+MONO = str(MONO_DIR / "JetBrainsMono-Bold.ttf")
 if not Path(MONO).exists():
-    MONO = next(str(p) for p in Path("/usr/share/fonts/truetype/jetbrains-mono").glob("*.ttf"))
+    MONO = next(str(p) for p in MONO_DIR.glob("*.ttf"))
 
 ORANGE = (255, 122, 40)
 CREAM = (242, 236, 226)
@@ -49,7 +52,17 @@ TXT = {
 
 
 def font(name, size):
-    return ImageFont.truetype(F + name, size)
+    if Path(F + name).exists():
+        return ImageFont.truetype(F + name, size)
+    # Inter.ttc (one file, every face): "InterDisplay-Bold.otf" -> ("Inter Display", "Bold")
+    stem = name.rsplit(".", 1)[0]
+    fam, style = stem.split("-", 1)
+    fam = fam.replace("InterDisplay", "Inter Display")
+    for i in range(64):
+        f = ImageFont.truetype(F + "Inter.ttc", size, index=i)
+        if f.getname() == (fam, style):
+            return f
+    raise FileNotFoundError(name)
 
 
 def smooth(u):

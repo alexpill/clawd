@@ -19,5 +19,20 @@ PY=/tmp/bpy/bin/python docs/video/render.sh            # 1280x720, 12 samples: ~
 PY=/tmp/bpy/bin/python docs/video/render.sh 480 270 6  # quick low-res check
 ```
 
-Needs ffmpeg and the Inter / JetBrains Mono fonts for `post.py`. Output: `docs/video/clawd-promo-{fr,en}.mp4`.
+On an NVIDIA GPU, set `CLAWD_DEVICE=OPTIX` (or `CUDA`; `HIP` for AMD): the full 1920x1080 / 64 samples render
+then takes about 30 min on an RTX 5060 laptop, against ~16 s a frame at 720p on the CPU.
+
+```sh
+CLAWD_DEVICE=OPTIX PY=/tmp/bpy/bin/python docs/video/render.sh 1920 1080 64
+```
+
+Fonts live in Debian's folders by default; point `CLAWD_INTER` and `CLAWD_MONO` elsewhere if needed. With Nix,
+on any Linux (the single `Inter.ttc` file works too):
+
+```sh
+export CLAWD_INTER=$(nix build --no-link --print-out-paths nixpkgs#inter)/share/fonts/truetype
+export CLAWD_MONO=$(nix build --no-link --print-out-paths nixpkgs#jetbrains-mono)/share/fonts/truetype
+```
+
+Needs ffmpeg and the Inter / JetBrains Mono fonts for `post.py`, which runs with the same `$PY`. Output: `docs/video/clawd-promo-{fr,en}.mp4`.
 The render resumes where it stopped: frames already in `work/frames` are skipped.
