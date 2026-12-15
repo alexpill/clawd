@@ -184,6 +184,7 @@ def import_case(pla):
 
 
 def keyboard(parent_loc, cap_mat, n_rows=4, n_cols=15):
+    """The first keyboard: loose 1u caps on the mat (CLAWD_KEYBOARD=flat)."""
     pitch = 19.05 * MM
     caps = []
     for r in range(n_rows):
@@ -193,6 +194,98 @@ def keyboard(parent_loc, cap_mat, n_rows=4, n_cols=15):
             z = parent_loc[2] + 0.004 + r * 0.0018
             caps.append(add_box(f"cap{r}_{c}", (17.6 * MM, 17.6 * MM, 9 * MM), (x, y, z), cap_mat, bevel=1.4 * MM, segs=3))
     return caps
+
+
+# 60% ANSI, back row first: (width in u, accent)
+ANSI60 = [
+    [(1, "esc")] + [(1, "")] * 12 + [(2, "")],
+    [(1.5, "")] + [(1, "")] * 12 + [(1.5, "")],
+    [(1.75, "")] + [(1, "")] * 11 + [(2.25, "enter")],
+    [(2.25, "")] + [(1, "")] * 10 + [(2.75, "")],
+    [(1.25, "")] * 3 + [(6.25, "space")] + [(1.25, "")] * 4,
+]
+# OEM-like profile per row (back to front): cap height (mm) and top tilt (degrees, + leans to the typist)
+PROFILE = [(11.5, -6), (9.8, -2), (9.0, 1), (9.6, 5), (9.6, 5)]
+
+
+def cap_mesh(name, w, h, tilt, sculpted):
+    """A keycap of width w (m): tapered sides and a shallow dish when sculpted, else a straight box."""
+    import bmesh
+    bm = bmesh.new()
+    bw, bd = w - 0.8 * MM, 18.2 * MM
+    if sculpted:
+        tw, td, off = w - 6.0 * MM, 12.8 * MM, 1.2 * MM
+    else:
+        tw, td, off = bw - 1.0 * MM, bd - 1.0 * MM, 0
+    t = math.tan(math.radians(tilt))
+    bot = [bm.verts.new((sx * bw / 2, sy * bd / 2, 0)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    top = []
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        y = sy * td / 2 + off
+        top.append(bm.verts.new((sx * tw / 2, y, h + y * t)))
+    bm.faces.new(list(reversed(bot)))
+    ftop = bm.faces.new(top)
+    for i in range(4):
+        bm.faces.new((bot[i], bot[(i + 1) % 4], top[(i + 1) % 4], top[i]))
+    if sculpted:
+        bmesh.ops.inset_individual(bm, faces=[ftop], thickness=1.6 * MM, depth=-0.6 * MM)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
+def keyboard_ansi(front_loc, cap_mat, accent_mat=None, sculpted=False, case=True):
+    """60% ANSI keyboard: real key widths, a case and a dark plate (CLAWD_KEYBOARD=case|sculpted|accent).
+
+    front_loc: centre of the back (number) row, on the mat, like keyboard()."""
+    U = 19.05 * MM
+    width = 15 * U
+    rows = len(ANSI60)
+    tilt = math.radians(3.5)
+    case_h = 10 * MM
+    cx, cy = front_loc[0], front_loc[1] - (rows - 1) * U / 2
+    parts = []
+    if case:
+        body = add_box("KbCase", (width + 16 * MM, rows * U + 16 * MM, case_h), (cx, cy, case_h / 2),
+                       mat_simple("KbCaseM", srgb("D9D3CA"), 0.55), bevel=3 * MM, segs=4)
+        plate = add_box("KbPlate", (width + 1 * MM, rows * U + 1 * MM, 4 * MM), (cx, cy, case_h - 1.0 * MM),
+                        mat_simple("KbPlateM", srgb("26221F"), 0.7), bevel=0.5 * MM, segs=2)
+        parts += [body, plate]
+    meshes = {}
+    for r, row in enumerate(ANSI60):
+        h, ptilt = PROFILE[r]
+        x = -width / 2
+        for c, (wu, tag) in enumerate(row):
+            key = (wu, r)
+            if key not in meshes:
+                meshes[key] = cap_mesh(f"cap_{wu}_{r}", wu * U, h * MM, ptilt, sculpted)
+            o = bpy.data.objects.new(f"key{r}_{c}", meshes[key])
+            bpy.context.scene.collection.objects.link(o)
+            o.location = (cx + x + wu * U / 2, cy + (rows - 1) / 2 * U - r * U, case_h + 0.3 * MM)
+            x += wu * U
+            if not o.data.materials:
+                o.data.materials.append(cap_mat)
+            if accent_mat and tag in ("esc", "enter"):
+                o.data = o.data.copy()
+                o.data.materials[0] = accent_mat
+            bev = o.modifiers.new("bev", "BEVEL")
+            bev.width = 0.9 * MM
+            bev.segments = 3
+            bev.limit_method = "ANGLE"
+            o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+            o.modifiers.new("wn", "WEIGHTED_NORMAL").keep_sharp = True
+            parts.append(o)
+    # tilt the whole block around the case's front edge, which stays on the mat
+    front_y = cy - (rows * U + 16 * MM) / 2
+    root = bpy.data.objects.new("Keyboard", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = (0, front_y, 0)
+    for o in parts:
+        o.parent = root
+        o.location = o.location - Vector((0, front_y, 0))
+    root.rotation_euler = (tilt, 0, 0)
+    return parts
 
 
 def cable(dark):
@@ -298,7 +391,15 @@ def build(screen_path, res=(1920, 1080), samples=64):
     for name in ("Clawd", "Cable", "Plug"):
         bpy.data.objects[name].location.z += 0.0
 
-    caps = keyboard((0.0, -0.11, 0.0), mat_simple("Keycap", srgb("EFEAE2"), 0.5))
+    # CLAWD_KEYBOARD: flat (first version), case (60% layout + case), sculpted (+ tapered, dished caps),
+    # accent (+ Esc and Enter in Clawd's orange)
+    kb = os.environ.get("CLAWD_KEYBOARD", "flat").lower()
+    capm = mat_simple("Keycap", srgb("EFEAE2"), 0.5)
+    if kb == "flat":
+        caps = keyboard((0.0, -0.11, 0.0), capm)
+    else:
+        accent = mat_simple("KeyAccent", srgb("F26A12"), 0.45) if kb == "accent" else None
+        caps = keyboard_ansi((0.0, -0.135, 0.0), capm, accent, sculpted=kb in ("sculpted", "accent"))
 
     # back wall with a warm LED glow and a monitor silhouette
     wall = add_plane("Wall", 3.0, 1.4, (0, 0.85, 0.6), (math.pi / 2, 0, 0), mat_simple("WallM", srgb("C8622A"), 0.9))
