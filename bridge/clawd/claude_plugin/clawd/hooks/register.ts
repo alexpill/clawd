@@ -1,10 +1,12 @@
-// Writes the Claude 5-hour quota to ~/.claude/clawd/quota.json, which the
+// Writes the Claude 5-hour quota (or, when Claude Code sends none, the
+// fullest other window, such as the weekly one on Max plans) to ~/.claude/clawd/quota.json, which the
 // `clawd run` service reads to show it on Clawd. Nothing else: no network,
 // no credentials, just the numbers Claude Code already receives.
 import type { Register, SessionRateLimit } from 'claude-code'
 
 function fiveHour(limits: SessionRateLimit[]): string | undefined {
-  const w = limits.find(l => l.kind === 'five_hour')
+  const w = limits.find(l => l.kind === 'five_hour') ??
+    [...limits].sort((a, b) => b.percentUsed - a.percentUsed)[0]
   if (!w) return undefined
   return JSON.stringify({ percentUsed: w.percentUsed, resetsAt: w.resetsAt ?? null, savedAt: Date.now() })
 }
