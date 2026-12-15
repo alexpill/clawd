@@ -34,5 +34,5 @@ export CLAWD_INTER=$(nix build --no-link --print-out-paths nixpkgs#inter)/share/
 export CLAWD_MONO=$(nix build --no-link --print-out-paths nixpkgs#jetbrains-mono)/share/fonts/truetype
 ```
 
-Needs ffmpeg and the Inter / JetBrains Mono fonts for `post.py`, which runs with the same `$PY`. Output: `docs/video/clawd-promo-{fr,en}.mp4`.
+Needs ffmpeg and the Inter / JetBrains Mono fonts for `post.py`, which runs with the same `$PY`. Output: `docs/video/clawd-promo-{fr,en}.mp4`, committed along with the `clawd-promo.jpg` poster used by the main README.
 The render resumes where it stopped: frames already in `work/frames` are skipped.

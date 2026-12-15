@@ -4,6 +4,11 @@ A little orange Clawd (ESP32-C3 Super Mini + 1.54" ST7789 screen) that shows wha
 it types while Claude works, waves when Claude needs your answer, beams when it's done, and sleeps when
 the computer is away. At the bottom, your Claude 5-hour quota.
 
+<p align="center">
+  <a href="docs/video/clawd-promo-en.mp4"><img src="docs/video/clawd-promo.jpg" width="720" alt="Clawd promo video: click to watch"></a><br>
+  <a href="docs/video/clawd-promo-en.mp4">▶ Watch the video (32 s)</a> · <a href="docs/video/clawd-promo-fr.mp4">version française</a>
+</p>
+
 <p align="center"><a href="docs/guide/clawd-guide.pdf">📖 Illustrated getting-started guide (PDF)</a></p>
 
 ## Install the `clawd` tool

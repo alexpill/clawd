@@ -6,4 +6,3 @@ docs/guide/*.html
 __pycache__/
 *.pyc
 docs/video/work/
-docs/video/*.mp4
