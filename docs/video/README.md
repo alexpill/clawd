@@ -1,0 +1,23 @@
+# Clawd promo video
+
+A ~33 s product video: the real case (clawd-mochi STL) rendered in Blender on a desk, with the screen
+playing the firmware's own animations (`screen.py` is a port of `sketches/clawd/scenes.cpp`).
+
+Shots: boot + "Hello!", hero orbit, working, waiting, done, quota filling up, sleep, outro with `clawd setup`.
+Captions are added afterwards (`post.py`), in French and English.
+
+## Run
+
+```sh
+# the case model (MIT, clawd-mochi), into the git-ignored upstream/ folder
+git clone --depth 1 https://github.com/yousifamanuel/clawd-mochi upstream/clawd-mochi
+# Blender as a Python module (needs Python 3.13), plus Pillow
+python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy==5.1.2 pillow
+# Linux without a GPU: sudo apt install libegl1 libgl1-mesa-dri
+mkdir -p docs/video/work
+PY=/tmp/bpy/bin/python docs/video/render.sh            # 1280x720, 12 samples: ~16 s a frame on 4 CPU cores
+PY=/tmp/bpy/bin/python docs/video/render.sh 480 270 6  # quick low-res check
+```
+
+Needs ffmpeg and the Inter / JetBrains Mono fonts for `post.py`. Output: `docs/video/clawd-promo-{fr,en}.mp4`.
+The render resumes where it stopped: frames already in `work/frames` are skipped.
