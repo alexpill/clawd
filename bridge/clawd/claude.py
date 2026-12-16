@@ -8,6 +8,12 @@ from pathlib import Path
 CLAUDE_DIR = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 SESSIONS_DIR = CLAUDE_DIR / "sessions"
 QUOTA_FILE = CLAUDE_DIR / "clawd" / "quota.json"  # written by the Claude Code plugin
+# Claude Desktop runs each Cowork session in a VM with its own config dir under these.
+DESKTOP_DIRS = [Path.home() / ".config" / "Claude", Path.home() / "Library" / "Application Support" / "Claude"]
+COWORK_GLOB = "local-agent-mode-sessions/*/*/local_*/.claude/sessions/*.json"
+# ponytail: a VM pid cannot be checked from the host, so a Cowork file left by a crash
+# counts until this age; check the VM process if that ever matters.
+COWORK_STALE_SECS = 6 * 3600
 
 
 def pid_alive(pid):
@@ -22,20 +28,31 @@ def pid_alive(pid):
         return False
 
 
-def read_sessions():
-    """Live sessions, from the same registry as `claude agents --json`.
-    A file can outlive a killed process, so the pid is checked."""
+def read_sessions(now=None):
+    """Live sessions, from the same registry as `claude agents --json`, plus Claude Desktop's
+    Cowork sessions. A file can outlive a killed process, so the pid is checked."""
+    now = now or time.time()
     sessions = []
     for f in SESSIONS_DIR.glob("*.json"):
-        try:
-            data = json.loads(f.read_text())
-        except (OSError, ValueError):
-            continue
-        pid = data.get("pid")
-        if isinstance(pid, int) and not pid_alive(pid):
-            continue
-        sessions.append(data)
+        data = _load(f)
+        pid = data and data.get("pid")
+        if data and not (isinstance(pid, int) and not pid_alive(pid)):
+            sessions.append(data)
+    for base in DESKTOP_DIRS:
+        for f in base.glob(COWORK_GLOB):
+            data = _load(f)
+            seen = data and (data.get("statusUpdatedAt") or data.get("updatedAt") or 0) / 1000
+            if data and now - seen < COWORK_STALE_SECS:
+                sessions.append(data)
     return sessions
+
+
+def _load(f):
+    try:
+        data = json.loads(f.read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def aggregate(sessions):
