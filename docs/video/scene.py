@@ -393,7 +393,7 @@ def build(screen_path, res=(1920, 1080), samples=64):
 
     # CLAWD_KEYBOARD: flat (first version), case (60% layout + case), sculpted (+ tapered, dished caps),
     # accent (+ Esc and Enter in Clawd's orange)
-    kb = os.environ.get("CLAWD_KEYBOARD", "flat").lower()
+    kb = os.environ.get("CLAWD_KEYBOARD", "accent").lower()
     capm = mat_simple("Keycap", srgb("EFEAE2"), 0.5)
     if kb == "flat":
         caps = keyboard((0.0, -0.11, 0.0), capm)

@@ -142,13 +142,27 @@ def outro_panel(im, T, f, n):
     if f > 66:
         d.text((px + int(40 * k), y0 + int(130 * k)), "✓ " + T["ok"], font=sf, fill=(110, 220, 120, al))
     bf = font("Inter-SemiBold.otf", int(40 * k))
+    # dark backing for the bullets and the bottom lines: the keyboard behind them is light
+    ba0 = smooth((f - 70) / 10) * a
+    la = smooth((f - 80) / 12) * a
+    if ba0 > 0 or la > 0:
+        back = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        bd = ImageDraw.Draw(back)
+        by = py + ph + int(36 * k)
+        bw = max(bf.getlength(b) for b in T["bullets"]) + int(80 * k)
+        bd.rounded_rectangle([px - int(14 * k), by, px + int(26 * k) + bw, by + int(3 * 62 * k + 40 * k)],
+                             radius=int(18 * k), fill=(18, 14, 12, int(190 * ba0)))
+        top = H - int(150 * k)
+        for y in range(top, H):
+            bd.line([(0, y), (W, y)], fill=(12, 9, 8, int(200 * la * (y - top) / (H - top))))
+        im.alpha_composite(back)
+        d = ImageDraw.Draw(im)
     for i, b in enumerate(T["bullets"]):
         ba = smooth((f - 70 - i * 6) / 10) * a
         if ba > 0:
             yy = py + ph + int((60 + i * 62) * k)
             d.rectangle([px + int(6 * k), yy + int(16 * k), px + int(20 * k), yy + int(30 * k)], fill=ORANGE + (int(255 * ba),))
             shadow_text(im, (px + int(40 * k), yy), b, bf, (255, 255, 255), ba)
-    la = smooth((f - 80) / 12) * a
     shadow_text(im, (px + int(6 * k), H - int(70 * k)), "github.com/alexpill/clawd", font("Inter-Medium.otf", int(30 * k)),
                 CREAM, la)
     shadow_text(im, (int(60 * k), H - int(56 * k)), T["legal"], font("Inter-Regular.otf", int(20 * k)), (200, 190, 180), la * 0.8)
