@@ -13,6 +13,7 @@
 #include "protocol.h"
 #include "scenes.h"
 #include "settings.h"
+#include "touch.h"
 
 static Session usb;
 static String serialBuf;
@@ -39,6 +40,7 @@ void setup() {
   displayBegin();
   bootSplash();
   bleBegin();
+  touchBegin();
   model.moodSince = millis();
   Serial.printf("clawd fw=%s ready %s (free heap %u)\n", FW_VERSION, bleName(), ESP.getFreeHeap());
 }
@@ -48,10 +50,14 @@ void loop() {
   bleLoop();
   uint32_t now = millis();
   protocolTick(now);
+  touchLoop(now);
   if ((int32_t)(now - nextFrame) >= 0) {
     nextFrame = now + FRAME_MS;
     applyLight();
-    render(now);
-    displayPush();
+    for (uint8_t b = 0; fb && b < fb->bands(); b++) {
+      fb->band(b);
+      render(now);
+      displayPush();
+    }
   }
 }

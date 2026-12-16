@@ -5,6 +5,7 @@
 #include "logo.h"
 #include "auth.h"
 #include "settings.h"
+#include "touch.h"
 
 // Everything sits on a 4 px grid: movements go in steps, like the blocky
 // printed case.
@@ -146,6 +147,36 @@ static void sceneSleep(uint32_t t) {
   }
 }
 
+// "Petted": a hand on its head. Smiling "^ ^" eyes and pink cheeks sway, hearts float up.
+static void happyEye(int16_t x, int16_t y, uint16_t col) {
+  static const char* ROWS[] = {"..XXX..", ".XXXXX.", "XX...XX", "X.....X"};
+  for (int r = 0; r < 4; r++)
+    for (int c = 0; c < 7; c++)
+      if (ROWS[r][c] == 'X') fb->fillRect(x + c * 8, y + r * 8, 8, 8, col);
+}
+
+static void heart(int16_t x, int16_t y, uint16_t col) {
+  static const char* ROWS[] = {".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
+  for (int r = 0; r < 6; r++)
+    for (int c = 0; c < 7; c++)
+      if (ROWS[r][c] == 'X') fb->fillRect(x + c * 4, y + r * 4, 4, 4, col);
+}
+
+static void scenePetted(uint32_t t) {
+  fb->fillScreen(pal.bg);
+  int16_t dx = q4(sinf(t / 400.f) * 6);
+  int16_t dy = -q4(fabsf(sinf(t / 300.f)) * 4);
+  happyEye(20 + dx, EY + 12 + dy, pal.ink);
+  happyEye(164 + dx, EY + 12 + dy, pal.ink);
+  const uint16_t blush = rgb565(0xFF8FA3);
+  fb->fillRect(12 + dx, EY + 60 + dy, 36, 12, blush);
+  fb->fillRect(192 + dx, EY + 60 + dy, 36, 12, blush);
+  for (int i = 0; i < 3; i++) {
+    float p = fmodf(t / 1800.f + i / 3.f, 1.f);
+    heart(q4(60 + i * 56 + sinf(t / 300.f + i) * 8), q4(190 - p * 150), pal.cream);
+  }
+}
+
 // From reddest to yellowest; 9 is the old orange, for comparison.
 const uint32_t SWATCHES[9] = {0xFF4A00, 0xFF5A00, 0xFF6A00, 0xFF7400, 0xFF7F00,
                           0xFF8A00, 0xFF9500, 0xF26B1D, 0xE2763A};
@@ -189,7 +220,7 @@ static void sceneWelcome(uint32_t t, uint32_t e) {
 #define WELCOME_MS 4000UL
 
 void render(uint32_t now) {
-  if (!fb) return;
+  if (!fb || !fb->ok()) return;
   if (pairActive()) { scenePairing(now); return; }
   if (model.welcomeAt) {
     uint32_t e = now - model.welcomeAt;
@@ -197,6 +228,7 @@ void render(uint32_t now) {
     model.welcomeAt = 0;
   }
   if (model.swatches) { sceneSwatches(); return; }
+  if (touchActive()) { scenePetted(now); return; }
   uint32_t e = now - model.moodSince;
   switch (model.mood) {
     case Mood::Idle:    sceneIdle(now); break;

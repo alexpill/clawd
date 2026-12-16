@@ -5,7 +5,30 @@
 #include <SPI.h>
 
 Adafruit_ST7789 tft(PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);
-GFXcanvas16* fb = nullptr;
+Frame* fb = nullptr;
+
+Frame::Frame(int16_t w, int16_t h) : Adafruit_GFX(w, h), rows((h + 1) / 2) {
+  buf = (uint16_t*)malloc(w * rows * 2);
+}
+
+void Frame::drawPixel(int16_t x, int16_t y, uint16_t c) {
+  y -= y0;
+  if (x < 0 || y < 0 || x >= _width || y >= rows) return;
+  buf[y * _width + x] = c;
+}
+
+void Frame::fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) {
+  int16_t xa = max<int16_t>(x, 0), xb = min<int16_t>(x + w, _width);
+  int16_t ya = max<int16_t>(y - y0, 0), yb = min<int16_t>(y + h - y0, rows);
+  for (int16_t yy = ya; yy < yb; yy++) {
+    uint16_t* row = buf + yy * _width;
+    for (int16_t xx = xa; xx < xb; xx++) row[xx] = c;
+  }
+}
+
+void Frame::push(Adafruit_ST7789& out) {
+  out.drawRGBBitmap(0, y0, buf, _width, min<int16_t>(rows, _height - y0));
+}
 Palette pal;
 
 static int lastDuty = -1;
@@ -53,11 +76,11 @@ void displayBegin() {
   tft.setRotation(1);
   tft.fillScreen(pal.bg);
 
-  fb = new GFXcanvas16(SCREEN, SCREEN);
-  if (!fb || !fb->getBuffer()) Serial.println("err not enough memory for the frame");
+  fb = new Frame(SCREEN, SCREEN);
+  if (!fb->ok()) Serial.println("err not enough memory for the frame");
   applyLight();
 }
 
 void displayPush() {
-  if (fb && fb->getBuffer()) tft.drawRGBBitmap(0, 0, fb->getBuffer(), SCREEN, SCREEN);
+  if (fb && fb->ok()) fb->push(tft);
 }

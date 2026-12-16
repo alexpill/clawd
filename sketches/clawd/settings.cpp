@@ -1,5 +1,6 @@
 #include "settings.h"
 #include "display.h"
+#include "touch.h"
 
 Settings cfg;
 static Preferences prefs;
@@ -13,6 +14,7 @@ void settingsLoad() {
   cfg.sleepS   = prefs.getUShort("sleep", cfg.sleepS);
   cfg.doneMin  = prefs.getUShort("done", cfg.doneMin);
   cfg.quotaBar = prefs.getBool("quotabar", cfg.quotaBar);
+  cfg.touch    = prefs.getBool("touch", cfg.touch);
 }
 
 static bool parseLong(const String& s, long lo, long hi, long& out) {
@@ -48,14 +50,19 @@ bool settingsSet(const String& key, const String& value, String& err) {
     if (value != "on" && value != "off") { err = "quotabar on|off"; return false; }
     cfg.quotaBar = value == "on";
     prefs.putBool("quotabar", cfg.quotaBar);
+  } else if (key == "touch") {
+    if (value != "on" && value != "off") { err = "touch on|off"; return false; }
+    cfg.touch = value == "on";
+    prefs.putBool("touch", cfg.touch);
+    touchEnable(cfg.touch);
   } else {
-    err = "unknown setting (light, bg, sleep, done, quotabar)";
+    err = "unknown setting (light, bg, sleep, done, quotabar, touch)";
     return false;
   }
   return true;
 }
 
 void settingsPrint(Print& out) {
-  out.printf("light=%u bg=%06lX sleep=%u done=%u quotabar=%s\n", cfg.light, (unsigned long)cfg.bg,
-             cfg.sleepS, cfg.doneMin, cfg.quotaBar ? "on" : "off");
+  out.printf("light=%u bg=%06lX sleep=%u done=%u quotabar=%s touch=%s\n", cfg.light, (unsigned long)cfg.bg,
+             cfg.sleepS, cfg.doneMin, cfg.quotaBar ? "on" : "off", cfg.touch ? "on" : "off");
 }

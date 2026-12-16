@@ -5,6 +5,7 @@
 #include "model.h"
 #include "scenes.h"
 #include "settings.h"
+#include "touch.h"
 
 static void hostContact() {
   model.hostSeen = true;
@@ -133,6 +134,8 @@ void handleLine(String line, Session& s, Print& out) {
     hostsPrint(out);
   } else if (cmd == "forget") {
     out.println(hostForget(arg) ? "ok" : "err unknown host");
+  } else if (cmd == "touch") {
+    touchReport(out);
   } else if (cmd == "info") {
     out.printf("clawd fw=%s state=%s quota=%d ", FW_VERSION, moodName(model.mood), model.quota);
     settingsPrint(out);
