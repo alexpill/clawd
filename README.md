@@ -68,6 +68,7 @@ The service is then managed by your config; `clawd setup` notices and only handl
 | `clawd config sleep 90` | seconds without a computer before sleeping |
 | `clawd config done 15` | minutes `done` stays on screen |
 | `clawd config quota off` | hide the quota bar |
+| `clawd config touch off` | stop feeling a hand on its head (experimental, see below) |
 | `clawd demo` | cycle through the states for a minute |
 | `clawd doctor` | diagnostics, with hints |
 | `clawd reset` | factory reset, **over USB only** |
@@ -83,6 +84,10 @@ The service is then managed by your config; `clawd setup` notices and only handl
   receives.
 - **Link**: USB serial or Bluetooth LE, same line protocol. The service prefers USB and falls back to
   Bluetooth on its own.
+- **Petting** (experimental): Clawd listens passively to the Wi-Fi traffic around it (no network
+  joined, no password) and shows happy `^ ^` eyes and hearts when the signal of the nearby
+  transmitters drops all at once, as a hand on its head makes it do. It depends on 2.4 GHz traffic
+  near the desk and can miss or invent a caress. `sketches/clawd_csi` is the test bench.
 - **Security**: code pairing shown on the screen, a per-computer secret key, an HMAC-SHA256 challenge on
   every connection, an encrypted BLE link. A factory reset is only accepted over USB, so nobody can reset
   it from across the open space.

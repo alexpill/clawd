@@ -9,6 +9,7 @@
 //   tx,<slot>,<mac>                           a transmitter takes a slot
 //   csi,<ms>,<slot>,<rssi>,<z>,<amp0>,...     one line per packet
 //   win,<ms>,<score>,<transmitters>,<touched> every window
+//   phase,<ms>,<0 hand off | 1 hand on>        labelling cue shown on screen
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
 #include <SPI.h>
@@ -29,6 +30,7 @@
 #define NOISE_ALPHA 0.003f   // learning absorbs a hand that is not detected at once
 #define MAX_TX 8
 #define WINDOW_MS 250
+#define PHASE_MS 8000        // labelling cue: alternate 'hand off' and 'hand on'
 #define ON_Z 2.0f            // touched after two windows above, released below OFF_Z
 #define OFF_Z 1.0f
 #define MAX_TOUCH_MS 5000    // past this, Clawd was moved or the room changed: learn again
@@ -230,6 +232,18 @@ void loop() {
     rate = count; count = 0; lastRate = now;
     quietSecs = rate < QUIET_RATE ? quietSecs + 1 : 0;
     if (quietSecs >= QUIET_SECS) { quietSecs = 0; survey(); return; }
+  }
+  static int phase = -1;
+  int ph = (now / PHASE_MS) % 2;
+  if (ph != phase) {
+    phase = ph;
+    Serial.printf("phase,%lu,%d\n", now, phase);
+    tft.setTextSize(2);
+    tft.fillRect(0, 0, 240, 18, phase ? ST77XX_RED : 0x03E0);
+    tft.setTextColor(ST77XX_WHITE, phase ? ST77XX_RED : 0x03E0);
+    tft.setCursor(4, 1);
+    tft.print(phase ? "CARESSE-LE" : "NE TOUCHE PAS");
+    tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
   }
   if (now - lastWin >= WINDOW_MS) {
     lastWin = now;

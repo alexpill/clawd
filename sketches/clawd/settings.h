@@ -9,6 +9,7 @@ struct Settings {
   uint16_t sleepS   = 90;        // no news from the computer for this long: sleep
   uint16_t doneMin  = 15;        // `done` goes back to `idle` after this long
   bool     quotaBar = true;      // shows the quota bar
+  bool     touch    = true;      // feels a hand on its head (Wi-Fi CSI, see touch.h)
 };
 
 extern Settings cfg;

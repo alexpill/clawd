@@ -137,7 +137,7 @@
             export ARDUINO_DIRECTORIES_USER="$PWD/.arduino/user"
             export ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS="https://espressif.github.io/arduino-esp32/package_esp32_index.json"
             export ARDUINO_UPDATER_ENABLE_NOTIFICATION=false
-            export FQBN="esp32:esp32:esp32c3:CDCOnBoot=cdc"
+            export FQBN="esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app"  # Wi-Fi (touch) + BLE need more than 1.25 MB
             echo "🦀 Clawd shell: clawd-setup (first time) · clawd-flash [sketch] · clawd-monitor · clawd"
           '';
         in

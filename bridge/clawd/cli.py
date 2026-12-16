@@ -314,10 +314,12 @@ SETTINGS = {
     "sleep": "sleep", "sommeil": "sleep",
     "done": "done", "fini": "done",
     "quota": "quotabar", "quotabar": "quotabar",
+    "touch": "touch", "caresse": "touch",
 }
 LABELS = {"light": ("brightness", "%"), "bg": ("color", ""), "sleep": ("sleep after", " s"),
-          "done": ("`done` shown for", " min"), "quotabar": ("quota bar", "")}
-NAMES = "brightness, color, sleep, done, quota"
+          "done": ("`done` shown for", " min"), "quotabar": ("quota bar", ""),
+          "touch": ("feels a hand", "")}
+NAMES = "brightness, color, sleep, done, quota, touch"
 
 
 async def configure(args):
