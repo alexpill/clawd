@@ -79,7 +79,7 @@ The service is then managed by your config; `clawd setup` notices and only handl
 ## How it works
 
 - **State** comes from Claude Code's own session registry (`~/.claude/sessions/`, the same data as
-  `claude agents --json`): no hooks to configure. Several sessions? The most urgent wins: waiting, then working.
+  `claude agents --json`), plus the sessions Claude Desktop runs in its Cowork VM: no hooks to configure. Several sessions? The most urgent wins: waiting, then working.
 - **Quota** comes from the optional Claude Code plugin, which saves the `rateLimits` Claude Code already
   receives.
 - **Link**: USB serial or Bluetooth LE, same line protocol. The service prefers USB and falls back to
